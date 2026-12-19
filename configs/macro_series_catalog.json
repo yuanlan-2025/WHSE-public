@@ -1,0 +1,87 @@
+{
+  "catalog_version": "1.0",
+  "source": "FRED/ALFRED",
+  "catalog_note": "Series identifiers are discovery seeds, not a claim that all indicators are monthly or share a publication lag. Confirm units, native frequency, seasonal adjustment and official release schedule before production use.",
+  "series": [
+    {
+      "series_id": "CPIAUCSL",
+      "name": "Consumer Price Index for All Urban Consumers: All Items",
+      "frequency": "monthly",
+      "unit": "index, 1982-84=100",
+      "seasonal_adjustment": "seasonally adjusted",
+      "domain": "prices",
+      "release_source": "BLS CPI release calendar",
+      "initial_use": "US inflation baseline"
+    },
+    {
+      "series_id": "CPILFESL",
+      "name": "Consumer Price Index: All Items Less Food and Energy",
+      "frequency": "monthly",
+      "unit": "index, 1982-84=100",
+      "seasonal_adjustment": "seasonally adjusted",
+      "domain": "prices",
+      "release_source": "BLS CPI release calendar",
+      "initial_use": "US core inflation baseline"
+    },
+    {
+      "series_id": "UNRATE",
+      "name": "Civilian Unemployment Rate",
+      "frequency": "monthly",
+      "unit": "percent",
+      "seasonal_adjustment": "seasonally adjusted",
+      "domain": "labor",
+      "release_source": "BLS Employment Situation release calendar",
+      "initial_use": "US labor-market baseline"
+    },
+    {
+      "series_id": "PAYEMS",
+      "name": "All Employees, Total Nonfarm",
+      "frequency": "monthly",
+      "unit": "thousands of persons",
+      "seasonal_adjustment": "seasonally adjusted",
+      "domain": "labor",
+      "release_source": "BLS Employment Situation release calendar",
+      "initial_use": "US payroll baseline"
+    },
+    {
+      "series_id": "INDPRO",
+      "name": "Industrial Production: Total Index",
+      "frequency": "monthly",
+      "unit": "index, 2017=100",
+      "seasonal_adjustment": "seasonally adjusted",
+      "domain": "activity",
+      "release_source": "Federal Reserve G.17 release calendar",
+      "initial_use": "US industrial activity baseline"
+    },
+    {
+      "series_id": "FEDFUNDS",
+      "name": "Federal Funds Effective Rate",
+      "frequency": "monthly",
+      "unit": "percent",
+      "seasonal_adjustment": "not seasonally adjusted",
+      "domain": "monetary",
+      "release_source": "Federal Reserve H.15 monthly averages (DDP series H15/H15/RIFSPFF_N.M); official first-business-day-after-month-end release-date rule, intraday timing unverified",
+      "initial_use": "US monetary conditions baseline"
+    },
+    {
+      "series_id": "GDPC1",
+      "name": "Real Gross Domestic Product",
+      "frequency": "quarterly",
+      "unit": "billions of chained 2017 dollars",
+      "seasonal_adjustment": "seasonally adjusted annual rate",
+      "domain": "activity",
+      "release_source": "BEA GDP release calendar",
+      "initial_use": "quarterly-only; do not treat as monthly"
+    },
+    {
+      "series_id": "DFF",
+      "name": "Federal Funds Effective Rate (Daily)",
+      "frequency": "daily",
+      "unit": "percent",
+      "seasonal_adjustment": "not seasonally adjusted",
+      "domain": "monetary",
+      "release_source": "Federal Reserve H.15 Selected Interest Rates",
+      "initial_use": "daily source series for validating effective federal funds rate publication; do not substitute for monthly FEDFUNDS aggregation"
+    }
+  ]
+}

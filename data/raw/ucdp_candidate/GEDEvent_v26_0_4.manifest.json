@@ -1,0 +1,18 @@
+{
+  "source": "UCDP",
+  "dataset": "UCDP Candidate Events Dataset (global)",
+  "resource": "gedevents_csv",
+  "version": "26.0.4",
+  "release_month": "2026-04",
+  "source_url": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_4.csv",
+  "final_url": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_4.csv",
+  "retrieved_at": "2026-12-15T03:58:26.351387+00:00",
+  "published_at": null,
+  "published_at_note": "Exact public release timestamp not independently verified; do not substitute retrieval time.",
+  "content_type": "text/csv",
+  "record_count": 1675,
+  "byte_count": 1284770,
+  "sha256": "acbe171bc51b95e330a41d1b0d5766d7388c31bcb4b2d9a3e1a0af77dfd9e69b",
+  "license": "CC BY 4.0",
+  "citation": "Hegre, Håvard, Mihai Croicu, Kristine Eck, and Stina Högbladh (2020), Introducing the UCDP Candidate Events Dataset, Research & Politics; cite the applicable 2026 Candidate codebook."
+}

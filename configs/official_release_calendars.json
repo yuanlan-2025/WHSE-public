@@ -1,0 +1,246 @@
+{
+  "registry_version": "1.1",
+  "scope": "Official release-calendar source register for macro series with source-specific publication schedules.",
+  "policy": {
+    "timezone": "America/New_York",
+    "published_at": "null for captured calendar pages unless the source itself supplies a verifiable publication timestamp for that exact calendar version",
+    "http_last_modified": "transport metadata only; never authoritative publication time",
+    "historical_replay": "A current or later-updated calendar does not prove what schedule was publicly knowable at a past forecast origin. Archive each retrieval and retain schedule changes.",
+    "release_time": "A scheduled release time is not proof that the data file was actually accessible at that exact instant; use as scheduled-time evidence only.",
+    "feed_published_at": "RSS item pubDate/published timestamp, if present, is feed metadata only; never equate it with actual data endpoint availability or WHSE published_at."
+  },
+  "sources": [
+    {
+      "source_id": "bls_cpi",
+      "agency": "U.S. Bureau of Labor Statistics",
+      "title": "CPI release schedule",
+      "url": "https://www.bls.gov/schedule/news_release/cpi.htm",
+      "format": "html",
+      "series_ids": [
+        "CPIAUCSL",
+        "CPILFESL"
+      ],
+      "timezone": "America/New_York",
+      "scheduled_release_time": "08:30",
+      "time_precision": "minute",
+      "historical_archive": "not guaranteed by current page",
+      "notes": "Official upcoming release dates and times; page may be updated."
+    },
+    {
+      "source_id": "bls_employment",
+      "agency": "U.S. Bureau of Labor Statistics",
+      "title": "Employment Situation release schedule",
+      "url": "https://www.bls.gov/schedule/news_release/empsit.htm",
+      "format": "html",
+      "series_ids": [
+        "UNRATE",
+        "PAYEMS"
+      ],
+      "timezone": "America/New_York",
+      "scheduled_release_time": "08:30",
+      "time_precision": "minute",
+      "historical_archive": "not guaranteed by current page",
+      "notes": "Official upcoming release dates and times; page may be updated."
+    },
+    {
+      "source_id": "bls_master_calendar",
+      "agency": "U.S. Bureau of Labor Statistics",
+      "title": "BLS online release calendar",
+      "url": "https://www.bls.gov/schedule/news_release/bls.ics",
+      "format": "ics",
+      "series_ids": [
+        "CPIAUCSL",
+        "CPILFESL",
+        "UNRATE",
+        "PAYEMS"
+      ],
+      "timezone": "America/New_York",
+      "scheduled_release_time": "per event",
+      "time_precision": "minute",
+      "historical_archive": "retrieval snapshots only in WHSE",
+      "notes": "BLS says this calendar covers most national-office releases and is updated as needed."
+    },
+    {
+      "source_id": "bea_schedule",
+      "agency": "U.S. Bureau of Economic Analysis",
+      "title": "BEA release schedule",
+      "url": "https://www.bea.gov/news/schedule",
+      "format": "html",
+      "series_ids": [
+        "GDPC1"
+      ],
+      "timezone": "America/New_York",
+      "scheduled_release_time": "08:30",
+      "time_precision": "minute",
+      "historical_archive": "current and next-year pages; WHSE retrieval snapshots",
+      "notes": "GDP advance/second/third estimates are separate releases; do not collapse into one publication event."
+    },
+    {
+      "source_id": "fed_g17",
+      "agency": "Board of Governors of the Federal Reserve System",
+      "title": "Industrial Production and Capacity Utilization (G.17)",
+      "url": "https://www.federalreserve.gov/releases/g17/",
+      "format": "html",
+      "series_ids": [
+        "INDPRO"
+      ],
+      "timezone": "America/New_York",
+      "scheduled_release_time": "09:15",
+      "time_precision": "minute",
+      "historical_archive": "historical release dates available on official page",
+      "notes": "Monthly G.17 release is scheduled for 9:15 a.m.; annual revision is separately scheduled at noon."
+    },
+    {
+      "source_id": "fed_fomc_archive",
+      "agency": "Board of Governors of the Federal Reserve System",
+      "title": "FOMC press releases (year-specific official archive)",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/2026-press-fomc.htm",
+      "format": "html",
+      "series_ids": [],
+      "timezone": "America/New_York",
+      "scheduled_release_time": null,
+      "time_precision": "date_only_in_archive",
+      "historical_archive": "year-specific press release archive",
+      "notes": "FOMC statement archive is a policy-decision communication source, not the release calendar for effective federal funds rate observations. Do not use it to timestamp FEDFUNDS.",
+      "url_template": "https://www.federalreserve.gov/newsevents/pressreleases/{year}-press-fomc.htm"
+    },
+    {
+      "source_id": "bls_cpi_rss",
+      "agency": "U.S. Bureau of Labor Statistics",
+      "title": "Consumer Price Index news release RSS",
+      "url": "https://www.bls.gov/feed/cpi.rss",
+      "format": "rss",
+      "series_ids": [
+        "CPIAUCSL",
+        "CPILFESL"
+      ],
+      "timezone": "America/New_York",
+      "time_precision": "feed_timestamp",
+      "historical_archive": "WHSE retrieval snapshots only",
+      "notes": "RSS pubDate is retained as feed publication metadata only; it is not proof of first data-file availability."
+    },
+    {
+      "source_id": "bls_employment_rss",
+      "agency": "U.S. Bureau of Labor Statistics",
+      "title": "Employment Situation news release RSS",
+      "url": "https://www.bls.gov/feed/empsit.rss",
+      "format": "rss",
+      "series_ids": [
+        "UNRATE",
+        "PAYEMS"
+      ],
+      "timezone": "America/New_York",
+      "time_precision": "feed_timestamp",
+      "historical_archive": "WHSE retrieval snapshots only",
+      "notes": "RSS pubDate is retained as feed publication metadata only; it is not proof of first data-file availability."
+    },
+    {
+      "source_id": "fed_statistical_release_calendar",
+      "agency": "Board of Governors of the Federal Reserve System",
+      "title": "Statistical Release Calendar",
+      "url": "https://www.federalreserve.gov/data/releaseschedule.htm",
+      "format": "html",
+      "series_ids": [
+        "DFF"
+      ],
+      "timezone": "America/New_York",
+      "scheduled_release_time": "16:15",
+      "time_precision": "minute",
+      "historical_archive": "year/month calendar pages and WHSE retrieval snapshots",
+      "notes": "Official calendar lists H.15 Selected Interest Rates at 4:15 p.m. on business days, subject to holidays/Board closures. Schedule is not endpoint-availability proof."
+    },
+    {
+      "source_id": "fed_h15",
+      "agency": "Board of Governors of the Federal Reserve System",
+      "title": "H.15 Selected Interest Rates (Daily)",
+      "url": "https://www.federalreserve.gov/releases/H15/",
+      "format": "html",
+      "series_ids": [
+        "DFF"
+      ],
+      "timezone": "America/New_York",
+      "scheduled_release_time": "16:15",
+      "time_precision": "minute",
+      "historical_archive": "daily release pages and WHSE retrieval snapshots",
+      "notes": "Official H.15 page states it is posted Monday-Friday at 4:15 p.m., except holidays or Board closures. It contains the daily effective federal funds rate. This does not by itself establish timing for FRED's monthly FEDFUNDS aggregation."
+    },
+    {
+      "source_id": "fed_h15_monthly_averages",
+      "agency": "Board of Governors of the Federal Reserve System",
+      "title": "H.15 monthly averages (effective federal funds rate)",
+      "url": "https://www.federalreserve.gov/datadownload/Preview.aspx?pi=400&preview=H15%2FH15%2FRIFSPFF_N.M&rel=H15",
+      "format": "html",
+      "series_ids": [
+        "FEDFUNDS"
+      ],
+      "timezone": "America/New_York",
+      "scheduled_release_time": null,
+      "time_precision": "date_only_first_business_day_after_month_end",
+      "historical_archive": "DDP preview is current-state only; prospective WHSE observation snapshots required",
+      "notes": "H.15 Technical Q&A states monthly averages are posted on the first business day after month-end. It does not specify an intraday time. Do not apply the daily H.15 16:15 schedule or infer exact publication time. DDP preformatted package retirement is announced for 2027-03-31."
+    }
+  ],
+  "series_status": [
+    {
+      "series_id": "CPIAUCSL",
+      "status": "calendar_mapped_scheduled_time",
+      "source_ids": [
+        "bls_cpi",
+        "bls_master_calendar"
+      ]
+    },
+    {
+      "series_id": "CPILFESL",
+      "status": "calendar_mapped_scheduled_time",
+      "source_ids": [
+        "bls_cpi",
+        "bls_master_calendar"
+      ]
+    },
+    {
+      "series_id": "UNRATE",
+      "status": "calendar_mapped_scheduled_time",
+      "source_ids": [
+        "bls_employment",
+        "bls_master_calendar"
+      ]
+    },
+    {
+      "series_id": "PAYEMS",
+      "status": "calendar_mapped_scheduled_time",
+      "source_ids": [
+        "bls_employment",
+        "bls_master_calendar"
+      ]
+    },
+    {
+      "series_id": "INDPRO",
+      "status": "calendar_mapped_scheduled_time",
+      "source_ids": [
+        "fed_g17"
+      ]
+    },
+    {
+      "series_id": "GDPC1",
+      "status": "calendar_mapped_scheduled_time_multiple_estimates",
+      "source_ids": [
+        "bea_schedule"
+      ]
+    },
+    {
+      "series_id": "FEDFUNDS",
+      "status": "monthly_average_date_rule_known_intraday_publication_and_endpoint_availability_unverified",
+      "source_ids": [
+        "fed_h15_monthly_averages"
+      ]
+    },
+    {
+      "series_id": "DFF",
+      "status": "calendar_mapped_scheduled_time_business_days",
+      "source_ids": [
+        "fed_statistical_release_calendar",
+        "fed_h15"
+      ]
+    }
+  ]
+}

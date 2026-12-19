@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+# Ignore raw data by default, but re-include UCDP provenance manifests only.
+data/raw/*
+!data/raw/ucdp_candidate/
+!data/raw/ucdp_candidate_quarterly/
+data/raw/ucdp_candidate/*
+!data/raw/ucdp_candidate/*.manifest.json
+data/raw/ucdp_candidate_quarterly/*
+!data/raw/ucdp_candidate_quarterly/*.manifest.json
+data/processed/
+*.sqlite
+*.db
+.coverage
+.pytest_cache/
+.whse-local/

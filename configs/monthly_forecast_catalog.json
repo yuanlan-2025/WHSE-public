@@ -1,0 +1,18 @@
+{
+  "catalog_version": "0.4.1",
+  "purpose": "Pre-registered monthly event forecast questions; definitions must be frozen before issue time.",
+  "domains": [
+    {"domain":"geopolitics","questions":["Will a new interstate armed clash meeting the event coding rule begin during the target month?","Will a new formal sanctions package be announced by a G20 government during the target month?"]},
+    {"domain":"conflict_security","questions":["Will a qualifying coup attempt be recorded by the preselected event source during the target month?","Will a qualifying ceasefire agreement be publicly announced and enter into force during the target month?"]},
+    {"domain":"economy_finance","questions":["Will a G20 central bank make an unscheduled policy-rate decision during the target month?","Will a sovereign default or restructuring event meeting the frozen definition occur during the target month?"]},
+    {"domain":"disasters_climate","questions":["Will a natural disaster meeting the pre-registered severity threshold occur during the target month?","Will a tropical cyclone make landfall at hurricane intensity or higher during the target month?"]},
+    {"domain":"politics_society","questions":["Will a national election be postponed or cancelled after the forecast cutoff during the target month?","Will a mass protest event meeting the frozen participation and duration criteria occur in a G20 country during the target month?"]}
+  ],
+  "rules": [
+    "Every question must define geography, event inclusion/exclusion, source of truth, and resolution date.",
+    "Do not forecast vague concepts such as 'major crisis' without a deterministic resolution rule.",
+    "Avoid selecting only dramatic events; maintain base-rate and no-event questions to prevent selection bias.",
+    "Forecast probabilities are scored with Brier score and log loss; compare against historical base-rate baselines.",
+    "Catalog edits are versioned; existing forecast records retain the exact definition used at issue time."
+  ]
+}

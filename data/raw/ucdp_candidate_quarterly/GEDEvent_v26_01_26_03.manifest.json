@@ -1,0 +1,27 @@
+{
+  "dataset": "UCDP Candidate Events Dataset",
+  "release_type": "quarterly_cumulative",
+  "version": "26.01.26.03",
+  "url": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_01_26_03.csv",
+  "final_url": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_01_26_03.csv",
+  "http_status": 200,
+  "retrieved_at": "2026-12-15T04:15:18.469904+00:00",
+  "published_at": null,
+  "last_modified": "Mon, 20 Apr 2026 19:28:09 GMT",
+  "content_type": "text/csv",
+  "bytes": 3761748,
+  "rows": 4849,
+  "unique_event_ids": 4849,
+  "sha256": "a3cae550d6b806b3872aa4a12d0d47e2634ca2fc30dae385463230c659865346",
+  "required_columns": [
+    "code_status",
+    "country",
+    "country_id",
+    "date_end",
+    "date_start",
+    "id"
+  ],
+  "license": "CC BY 4.0",
+  "citation": "Hegre et al. (2020), Introducing the UCDP Candidate Events Dataset; UCDP Candidate Codebook v1.5",
+  "warning": "HTTP Last-Modified is not treated as authoritative public availability time."
+}
