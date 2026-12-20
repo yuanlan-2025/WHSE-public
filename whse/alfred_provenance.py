@@ -10,7 +10,11 @@ from pathlib import Path, PurePosixPath
 
 
 def _reject_symlink_components(root: Path, candidate: Path, label: str) -> None:
-    """Check containment without confusing Windows 8.3 and long path aliases."""
+    """Check containment across Windows path aliases without permitting symlinks.
+
+    Filesystem identity locates the evidence-root ancestor; components are then
+    checked from the canonical root so a symlink cannot hide behind an alias.
+    """
     root_real = root.resolve(strict=True)
     cursor = Path(os.path.abspath(candidate))
     relative_parts = []
@@ -33,6 +37,8 @@ def _reject_symlink_components(root: Path, candidate: Path, label: str) -> None:
         cursor = cursor / part
         if cursor.is_symlink():
             raise ValueError(f"{label} symlinks are not permitted")
+
+
 def _read_verified(root: Path, relative_value: str, expected_sha256: str, label: str) -> tuple[Path, bytes]:
     relative = PurePosixPath(str(relative_value or ""))
     if not relative.parts or relative.is_absolute() or ".." in relative.parts:
