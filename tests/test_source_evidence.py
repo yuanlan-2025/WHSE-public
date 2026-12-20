@@ -12,19 +12,19 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.row = {"series_id": "CPIAUCSL", "period": "2026-11", "value": 326.1}
+        self.row = {"series_id": "CUSR0000SA0", "period": "2026-11", "value": 326.1}
         self.notice = (
             "<html><body>Consumer Price Index November 2026. "
             "Transmission of material in this news release is embargoed until "
             "8:30 a.m. (ET) Thursday, December 10, 2026</body></html>"
         ).encode()
         self.request = json.dumps({
-            "seriesid": ["CPIAUCSL"], "startyear": "2026", "endyear": "2026"
+            "seriesid": ["CUSR0000SA0"], "startyear": "2026", "endyear": "2026"
         }).encode()
         self.response = json.dumps({
             "status": "REQUEST_SUCCEEDED",
             "Results": [{"series": [{
-                "seriesID": "CPIAUCSL",
+                "seriesID": "CUSR0000SA0",
                 "data": [{"year": "2026", "period": "M11", "value": "326.100"}],
             }]}],
         }).encode()
@@ -76,7 +76,7 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         self.assertIn("began before official publication", result["reason"])
 
     def test_series_family_mismatch_is_rejected(self):
-        row = dict(self.row, series_id="UNRATE")
+        row = dict(self.row, series_id="LNS14000000")
         result = self.check(row=row)
         self.assertFalse(result["eligible"])
         self.assertIn("does not authorize this series", result["reason"])
@@ -113,7 +113,7 @@ class DirectBlsSourcePitTests(unittest.TestCase):
 
     def test_request_body_must_match_series_and_year(self):
         request = json.dumps({
-            "seriesid": ["UNRATE"], "startyear": "2026", "endyear": "2026"
+            "seriesid": ["LNS14000000"], "startyear": "2026", "endyear": "2026"
         }).encode()
         (self.root / "evidence/bls-request.json").write_bytes(request)
         bundle = dict(self.bundle, endpoint_request_body_sha256=hashlib.sha256(request).hexdigest())
