@@ -345,6 +345,10 @@ class ReleaseMappingTests(unittest.TestCase):
         self.assertIsNone(mapping.release_month)
         with self.assertRaises(ValueError):
             map_stage_to_release("init", 2026, 3, table, suffix="not-a-suffix")
+        with self.assertRaises(ValueError):
+            map_stage_to_release("bogus", 2026, 3, table, suffix="qpct")
+        with self.assertRaises(ValueError):
+            map_stage_to_release("init", 2026, 13, table, suffix="qpct")
 
     def test_release_date_must_match_release_month_single_and_dual(self):
         single = parse_g17_release_dates("October 2025 15-November-2025\\n")
