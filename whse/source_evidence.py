@@ -77,8 +77,8 @@ def _expected_release_content_matches(body: bytes, source_id: str, period_label:
 
 
 BLS_SERIES = {
-    "bls_cpi": {"CPIAUCSL", "CPILFESL"},
-    "bls_employment": {"UNRATE", "PAYEMS"},
+    "bls_cpi": {"CUSR0000SA0", "CUSR0000SA0L1E"},
+    "bls_employment": {"LNS14000000", "CES0000000001"},
 }
 BLS_API_V1_ENDPOINT = ("api.bls.gov", "/publicAPI/v1/timeseries/data")
 
@@ -218,7 +218,7 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
             raise ValueError("endpoint URL is not the official BLS API v1 endpoint")
 
         if bundle.get("endpoint_method") != "POST":
-            raise ValueError("BLS API v2 request method must be POST")
+            raise ValueError("BLS API v1 request method must be POST")
         request_started = _aware(bundle.get("endpoint_request_started_at"), "endpoint request start")
         observed = _aware(bundle.get("endpoint_observed_at"), "endpoint response observation")
         if request_started < published:
