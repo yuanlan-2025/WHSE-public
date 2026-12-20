@@ -177,14 +177,16 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
             raise ValueError("official publication is after cutoff")
 
         notice_url = urlsplit(str(bundle.get("publication_notice_url") or ""))
-        expected_notice_path = {
-            "bls_cpi": "/news.release/cpi",
-            "bls_employment": "/news.release/empsit",
-        }[source_id]
+        release_slug = {"bls_cpi": "cpi", "bls_employment": "empsit"}[source_id]
+        notice_path = notice_url.path.casefold()
+        valid_notice_path = (
+            notice_path == f"/news.release/{release_slug}.htm"
+            or notice_path.startswith(f"/news.release/archives/{release_slug}_")
+        )
         if (
             notice_url.scheme != "https"
             or notice_url.hostname not in {"www.bls.gov", "bls.gov"}
-            or not notice_url.path.casefold().startswith(expected_notice_path)
+            or not valid_notice_path
             or notice_url.username or notice_url.password
         ):
             raise ValueError("publication notice URL is not the official BLS release archive")
