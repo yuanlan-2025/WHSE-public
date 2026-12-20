@@ -83,7 +83,13 @@ BLS_API_V1_ENDPOINT = ("api.bls.gov", "/publicAPI/v1/timeseries/data")
 
 
 def _verified_file(root: Path, relative_value: str, digest_value: str, label: str) -> bytes:
-    relative = PurePosixPath(str(relative_value or ""))
+    raw_relative = str(relative_value or "")
+    # Evidence bundle paths use POSIX separators on every platform. Reject
+    # Windows separators explicitly so a backslash cannot hide intermediate
+    # path components from the component-by-component symlink check.
+    if "\\" in raw_relative:
+        raise ValueError(f"unsafe {label} path")
+    relative = PurePosixPath(raw_relative)
     if not relative.parts or relative.is_absolute() or ".." in relative.parts:
         raise ValueError(f"unsafe {label} path")
     candidate = root.joinpath(*relative.parts)
