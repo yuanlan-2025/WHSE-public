@@ -18,6 +18,9 @@ class DirectBlsSourcePitTests(unittest.TestCase):
             "Transmission of material in this news release is embargoed until "
             "8:30 a.m. (ET) Thursday, December 10, 2026</body></html>"
         ).encode()
+        self.request = json.dumps({
+            "seriesid": ["CPIAUCSL"], "startyear": "2026", "endyear": "2026"
+        }).encode()
         self.response = json.dumps({
             "status": "REQUEST_SUCCEEDED",
             "Results": {"series": [{
@@ -34,6 +37,8 @@ class DirectBlsSourcePitTests(unittest.TestCase):
             "published_at_validation": "explicit_official_embargo_notice",
             "publication_notice_body_path": "evidence/bls-release.html",
             "endpoint_source_id": "bls_public_api_v2",
+            "endpoint_method": "POST",
+            "endpoint_request_body_path": "evidence/bls-request.json",
             "endpoint_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
             "endpoint_request_started_at": "2026-12-10T13:31:00+00:00",
             "endpoint_observed_at": "2026-12-10T13:31:02+00:00",
@@ -43,6 +48,8 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         evidence.mkdir()
         (evidence / "bls-release.html").write_bytes(self.notice)
         (evidence / "bls-api.json").write_bytes(self.response)
+        (evidence / "bls-request.json").write_bytes(self.request)
+        self.bundle["endpoint_request_body_sha256"] = hashlib.sha256(self.request).hexdigest()
         self.bundle["publication_notice_body_sha256"] = hashlib.sha256(self.notice).hexdigest()
         self.bundle["endpoint_response_body_sha256"] = hashlib.sha256(self.response).hexdigest()
 
@@ -90,6 +97,16 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         result = self.check(bundle=bundle)
         self.assertFalse(result["eligible"])
         self.assertIn("not the official BLS API", result["reason"])
+
+    def test_request_body_must_match_series_and_year(self):
+        request = json.dumps({
+            "seriesid": ["UNRATE"], "startyear": "2026", "endyear": "2026"
+        }).encode()
+        (self.root / "evidence/bls-request.json").write_bytes(request)
+        bundle = dict(self.bundle, endpoint_request_body_sha256=hashlib.sha256(request).hexdigest())
+        result = self.check(bundle=bundle)
+        self.assertFalse(result["eligible"])
+        self.assertIn("exact series and observation year", result["reason"])
 
     def test_tampered_response_is_rejected(self):
         (self.root / "evidence/bls-api.json").write_text("{}", encoding="utf-8")
