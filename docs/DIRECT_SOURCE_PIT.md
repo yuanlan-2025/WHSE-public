@@ -9,7 +9,7 @@ WHSE must not require FRED/ALFRED as the universal observation transport. The co
 The first implementation is deliberately narrow:
 
 - Publication evidence: the date-specific official BLS release page, including its explicit embargo-lift notice.
-- Observation evidence: a raw response from the official BLS Public Data API v2 endpoint (https://api.bls.gov/publicAPI/v2/timeseries/data/).
+- Observation evidence: a raw response from the official BLS Public Data API v1 endpoint (https://api.bls.gov/publicAPI/v1/timeseries/data/). Version 1.0 is the unregistered service tier; BLS documents a 10-year maximum request span and a daily query limit of 25 for unregistered users.
 - Supported series families: CPI (CPIAUCSL, CPILFESL) and Employment Situation (UNRATE, PAYEMS).
 - Supported period: monthly YYYY-MM.
 - The API request must start at or after the official embargo-lift time. The response must be observed by the forecast cutoff.
@@ -35,3 +35,10 @@ This direct-source route supports prospective evidence capture. It does not reco
 ## Future adapters
 
 New source adapters should implement the same evidence principles while using their own parser and identity rules: authoritative release notice, exact source endpoint, exact series/period/value, request/observation timestamps, immutable raw bytes, SHA-256, and fail-closed validation. A generic interface must not weaken source-specific checks or treat schedules, RSS dates, HTTP headers, or archive retrieval dates as publication timestamps.
+
+
+## Official BLS API references
+
+- API v1 signatures: https://www.bls.gov/developers/api_signature.htm
+- API FAQ and registration/rate-limit distinction: https://www.bls.gov/developers/api_faqs.htm
+- API v1 Python examples: https://www.bls.gov/developers/api_python.htm
