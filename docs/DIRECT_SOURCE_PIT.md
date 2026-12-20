@@ -1,0 +1,37 @@
+# Direct-source PIT evidence contract
+
+## Purpose
+
+WHSE must not require FRED/ALFRED as the universal observation transport. The core engine consumes caller-supplied, normalized observations; each source adapter is responsible for producing source-specific evidence. This contract adds a direct BLS path without changing or silently reinterpreting the legacy FRED/ALFRED archive format.
+
+## BLS direct-source path
+
+The first implementation is deliberately narrow:
+
+- Publication evidence: the date-specific official BLS release page, including its explicit embargo-lift notice.
+- Observation evidence: a raw response from the official BLS Public Data API v2 endpoint (https://api.bls.gov/publicAPI/v2/timeseries/data/).
+- Supported series families: CPI (CPIAUCSL, CPILFESL) and Employment Situation (UNRATE, PAYEMS).
+- Supported period: monthly YYYY-MM.
+- The API request must start at or after the official embargo-lift time. The response must be observed by the forecast cutoff.
+- The exact series ID, year, monthly period code, and numeric value must match the normalized row.
+- Both raw response bodies must be stored under the evidence root and verified against SHA-256 digests.
+
+The validator is implemented in whse/source_evidence.py as assess_bls_direct_source_pit. It is independent of ALFRED vintage dates and does not call FRED. It is a verification function, not a network client; acquisition remains an explicit caller responsibility.
+
+## Meaning of availability
+
+A successful, hash-verified BLS API response observed at time T proves only that WHSE retrieved the exact value no later than T. It does not establish the global first instant at which the endpoint became available. Strict PIT eligibility is therefore cutoff-relative: a row can qualify only when the verified positive response was captured at or before the cutoff.
+
+This direct-source route supports prospective evidence capture. It does not reconstruct historical BLS API responses that WHSE did not archive at the time. Historical release notices alone are insufficient to recreate a historical data vintage.
+
+## Compatibility boundary
+
+- Existing FRED/ALFRED provenance functions remain source-specific and unchanged.
+- Existing ALFRED rows do not become direct-BLS evidence merely because their series IDs resemble BLS identifiers.
+- No FRED API request, cache, archive, or observation is introduced by this adapter.
+- The adapter does not authorize redistribution; source rights and artifact-level exclusions remain governed by THIRD_PARTY_DATA.md.
+- The adapter does not download data, store credentials, or alter forecast/evaluation scoring.
+
+## Future adapters
+
+New source adapters should implement the same evidence principles while using their own parser and identity rules: authoritative release notice, exact source endpoint, exact series/period/value, request/observation timestamps, immutable raw bytes, SHA-256, and fail-closed validation. A generic interface must not weaken source-specific checks or treat schedules, RSS dates, HTTP headers, or archive retrieval dates as publication timestamps.
