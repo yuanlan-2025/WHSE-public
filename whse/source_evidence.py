@@ -8,7 +8,7 @@ availability.
 """
 from __future__ import annotations
 
-from datetime import timezone
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
@@ -114,8 +114,9 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
             root, bundle.get("publication_notice_body_path"),
             bundle.get("publication_notice_body_sha256"), "BLS publication notice",
         )
+        release_period_label = datetime.strptime(period, "%Y-%m").strftime("%B %Y")
         if not expected_release_content_matches(
-            notice_body, {"source_id": source_id, "reference_period": period}
+            notice_body, {"source_id": source_id, "reference_period": release_period_label}
         ):
             raise ValueError("BLS release notice does not match source family and reference period")
         parsed = _extract_embargo_metadata(notice_body, {"scheduled_at": bundle.get("scheduled_at")})
