@@ -1,4 +1,4 @@
-# Source register — v0.4
+# Source register — v0.5
 
 | Source | Domain | Frequency / access | Point-in-time value | Rights / operational status |
 |---|---|---|---|---|
@@ -10,6 +10,7 @@
 | UN / EM-DAT / election archives | Demography, disasters, elections | Varies by source | Potential outcome resolution sources | Each dataset requires source-specific release, revision, and redistribution review |
 | UCDP Candidate Events | Conflict events; monthly Candidate versions | Public CSV archive and authenticated API | Version-pinned snapshots exist; exact monthly public posting timestamps remain unverified | CC BY 4.0 permits use and redistribution with dataset-specific citation; strict PIT eligibility remains blocked pending authoritative publication-time evidence |
 | BLS-origin data and release materials | Prices, labor, employment | Public API, release pages, schedules | Date-specific release notices plus exact endpoint snapshots can support PIT evidence | Public domain except specified third-party images/illustrations and protected marks; cite BLS and API retrieval date; include BLS disclaimer |
-| Federal Reserve Board H.15 / G.17 | Interest rates and industrial production | Board release pages, XML/text files | H.15 daily release page states posting schedule; G.17 provides historical release dates and release files; direct endpoint snapshots still required | Board website material is public domain unless otherwise indicated; preserve series footnotes and separately review identified third-party sourced content; use direct Board endpoints, not FRED |
+| Federal Reserve Board H.15 | Daily interest rates and monthly averages | Board release page and DDP/XML | H.15 daily page states 4:15 p.m. weekday posting; historical daily release evidence and monthly-average timing need separate endpoint/vintage audit | Board website material is public domain unless otherwise indicated; preserve series footnotes and separately review identified third-party sourced content; use direct Board endpoints, not FRED |
+| Federal Reserve Board G.17 | Industrial production and capacity utilization | Board release pages, historical release archive, revision-history file | Historical release dates and archived releases exist; `revh_sa.txt` contains initial plus six revision stages for selected seasonally adjusted indexes | Board-origin material is public domain unless otherwise indicated; see `docs/G17_SOURCE_NOTES.md`; direct Board endpoints only |
 
 No row in this register implies that a live dataset has already been downloaded or that a strict PIT claim is automatically established. Raw snapshots, retrieval timestamps, source publication evidence, licenses/terms, hashes, and transformation code must accompany each ingestion. Rights clearance and point-in-time evidence are separate gates.
