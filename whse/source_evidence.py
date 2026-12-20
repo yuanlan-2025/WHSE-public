@@ -180,7 +180,10 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         notice_path = notice_url.path.casefold()
         valid_notice_path = (
             notice_path == f"/news.release/{release_slug}.htm"
-            or notice_path.startswith(f"/news.release/archives/{release_slug}_")
+            or re.fullmatch(
+                rf"/news\\.release/archives/{release_slug}_\\d{{8}}\\.htm",
+                notice_path,
+            ) is not None
         )
         if (
             notice_url.scheme != "https"
@@ -212,7 +215,10 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         if (
             endpoint.scheme != "https"
             or endpoint.netloc.casefold() != BLS_API_V1_ENDPOINT[0]
-            or endpoint.path.rstrip("/") != BLS_API_V1_ENDPOINT[1]
+            or endpoint.path not in {
+                BLS_API_V1_ENDPOINT[1],
+                BLS_API_V1_ENDPOINT[1] + "/",
+            }
             or endpoint.query
             or endpoint.fragment
         ):
