@@ -10,13 +10,71 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 import hashlib
 import json
 import re
 
-from .pit import _aware, _decimal, _extract_embargo_metadata, expected_release_content_matches
+def _aware(value: str, field: str) -> datetime:
+    if not value:
+        raise ValueError(f"{field} is required")
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{field} must be timezone-aware")
+    return parsed.astimezone(timezone.utc)
+
+
+def _decimal(value, field: str) -> Decimal:
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ValueError(f"{field} must be numeric") from exc
+    if not result.is_finite():
+        raise ValueError(f"{field} must be finite")
+    return result
+
+
+def _plain_text(body: bytes) -> str:
+    import html
+    decoded = body.decode("utf-8", errors="replace")
+    plain = html.unescape(re.sub(r"<[^>]*>", " ", decoded))
+    return re.sub(r"\\s+", " ", plain)
+
+
+def _parse_bls_embargo(body: bytes, scheduled_at: str) -> dict:
+    plain = _plain_text(body)
+    match = re.search(
+        r"transmission of material in this (?:news )?release is embargoed until\\s+"
+        r"(\\d{1,2}):(\\d{2})\\s*([ap])\\.m\\.\\s*\\(ET\\)\\s*"
+        r"(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\s*,?\\s*"
+        r"(January|February|March|April|May|June|July|August|September|October|November|December)\\s+"
+        r"(\\d{1,2}),\\s*(20\\d{2})",
+        plain,
+        re.I,
+    )
+    if not match:
+        raise ValueError("BLS release notice has no explicit embargo timestamp")
+    hour, minute, ampm, weekday, month, day, year = match.groups()
+    ampm = "AM" if ampm.casefold() == "a" else "PM"
+    local_naive = datetime.strptime(
+        f"{hour}:{minute} {ampm} {month} {day} {year}", "%I:%M %p %B %d %Y"
+    )
+    local = local_naive.replace(tzinfo=ZoneInfo("America/New_York"))
+    if local.strftime("%A").casefold() != weekday.casefold():
+        raise ValueError("BLS embargo notice weekday does not match its date")
+    scheduled = _aware(scheduled_at, "scheduled_at").astimezone(ZoneInfo("America/New_York"))
+    if local.date() != scheduled.date():
+        raise ValueError("BLS embargo notice date does not match the scheduled release date")
+    return {"published_at": local.astimezone(timezone.utc), "excerpt": match.group(0)}
+
+
+def _expected_release_content_matches(body: bytes, source_id: str, period_label: str) -> bool:
+    keywords = {"bls_cpi": "consumer price index", "bls_employment": "employment situation"}
+    plain = _plain_text(body).casefold()
+    return source_id in keywords and period_label.casefold() in plain and keywords[source_id] in plain
+
 
 BLS_SERIES = {
     "bls_cpi": {"CPIAUCSL", "CPILFESL"},
@@ -115,13 +173,10 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
             bundle.get("publication_notice_body_sha256"), "BLS publication notice",
         )
         release_period_label = datetime.strptime(period, "%Y-%m").strftime("%B %Y")
-        if not expected_release_content_matches(
-            notice_body, {"source_id": source_id, "reference_period": release_period_label}
-        ):
+        if not _expected_release_content_matches(notice_body, source_id, release_period_label):
             raise ValueError("BLS release notice does not match source family and reference period")
-        parsed = _extract_embargo_metadata(notice_body, {"scheduled_at": bundle.get("scheduled_at")})
-        parsed_time = _aware(parsed.get("published_at"), "parsed BLS publication time")
-        if parsed_time != published or parsed.get("published_at_validation") != "explicit_official_embargo_notice":
+        parsed = _parse_bls_embargo(notice_body, bundle.get("scheduled_at"))
+        if parsed["published_at"] != published:
             raise ValueError("BLS notice bytes do not verify published_at")
 
         if bundle.get("endpoint_source_id") != "bls_public_api_v2":
@@ -135,6 +190,8 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         ):
             raise ValueError("endpoint URL is not the official BLS API v2 endpoint")
 
+        if bundle.get("endpoint_method") != "POST":
+            raise ValueError("BLS API v2 request method must be POST")
         request_started = _aware(bundle.get("endpoint_request_started_at"), "endpoint request start")
         observed = _aware(bundle.get("endpoint_observed_at"), "endpoint response observation")
         if request_started < published:
@@ -143,6 +200,23 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
             raise ValueError("BLS API response observation precedes request start")
         if observed > cutoff:
             raise ValueError("BLS API observation was not captured by cutoff")
+
+        request_body = _verified_file(
+            root, bundle.get("endpoint_request_body_path"),
+            bundle.get("endpoint_request_body_sha256"), "BLS API request",
+        )
+        try:
+            request_payload = json.loads(request_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("BLS API request body is not valid UTF-8 JSON") from exc
+        year, _ = _period_parts(period)
+        if (
+            not isinstance(request_payload, dict)
+            or request_payload.get("seriesid") != [series_id]
+            or str(request_payload.get("startyear")) != year
+            or str(request_payload.get("endyear")) != year
+        ):
+            raise ValueError("BLS API request body does not identify the exact series and observation year")
 
         response_body = _verified_file(
             root, bundle.get("endpoint_response_body_path"),
@@ -165,6 +239,7 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
             "published_at": published.isoformat(),
             "endpoint_observed_at": observed.isoformat(),
             "availability_basis": "direct_bls_api_value_observed_by_timestamp",
+            "endpoint_request_sha256": hashlib.sha256(request_body).hexdigest(),
             "endpoint_response_sha256": hashlib.sha256(response_body).hexdigest(),
         }
     except (OSError, ValueError, TypeError, KeyError) as exc:
