@@ -104,8 +104,8 @@ Each derived observation records:
 
 - `code` (`stage.industry.suffix`), `stage`, `industry`, `suffix`
 - `period` (`YYYY-MM` for monthly suffixes; `YYYY-Qn` for `qpct*`)
-- `value` (4-decimal number as parsed; missing `na` values produce no
-  observation)
+- `value` (exact `Decimal` parsed from the 4-decimal source token; missing
+  `na` values produce no observation; no binary-float conversion)
 - `source_artifact_sha256` (the `revh_sa` snapshot), `line_number`,
   `column_range`, `raw_line_sha256` (hash of the exact raw line bytes)
 - `mapping`: `observation_month`, `release_month`, `release_date`,
@@ -218,22 +218,24 @@ for other sources.
 
 - `parse_revh_sa(data)` -> `RevhSaFile`: fixed-width parsing and validation of
   `revh_sa.txt` (stage/industry/suffix codes, year, per-suffix period count,
-  4-decimal values or `na`, no interior `na`, no duplicate keys, no truncated
+  exact `Decimal` 4-decimal values or `na`, no interior `na`, no duplicate keys, no truncated
   or trailing-garbage lines, descriptor/header lines skipped). Issues are
   collected fail-closed; malformed rows are not returned.
 - `parse_g17_release_dates(data)` -> `ReleaseDatesTable`: parses the
   release-dates `<pre>` table or a full HTML page containing it, preserving
   `single`, `missing` (`NA`), `multiple` (dual date), and `invalid` rows.
 - `map_stage_to_release(stage, observation_year, observation_month,
-  release_dates, annual_revision_dates)` -> `StageMapping`: applies
-  `release_month = observation_month + (stage_index + 1)` and reports
+  release_dates, annual_revision_dates, *, suffix)` -> `StageMapping`: requires
+  an explicit suffix; applies `release_month = observation_month + (stage_index + 1)`
+  only to monthly suffixes. Quarterly `qpct*` suffixes return
+  `quarterly_mapping_unsupported` until an official quarterly mapping is
+  evidenced. It reports
   `mapped_single_date` or a fail-closed status
   (`release_month_missing`, `release_month_multiple_dates`,
   `release_month_invalid`, `release_month_not_in_table`) with
   `revision_type` `regular`/`annual`/`unknown`.
 - `build_release_events(release_dates, annual_revision_dates)` -> dated events
-  with `revision_type`; annual revision dates are never folded into regular
-  monthly events.
+  with `revision_type` and all provenance sources; coincident annual events retain both `release_dates_table` and `annual_revision_schedule` sources.
 - `documented_rev5_rev6_start_discrepancies(revh)` -> rev5/rev6 series whose
   first non-missing period precedes the documented 2007 start.
 - `sha256_bytes(data)` -> lowercase SHA-256 hex digest for binding snapshots.
