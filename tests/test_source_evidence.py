@@ -134,6 +134,16 @@ class DirectBlsSourcePitTests(unittest.TestCase):
 
 
 
+
+    def test_evidence_paths_reject_windows_backslash_separators(self):
+        bundle = dict(
+            self.bundle,
+            endpoint_response_body_path=r"evidence\\bls-api.json",
+        )
+        result = self.check(bundle=bundle)
+        self.assertFalse(result["eligible"])
+        self.assertIn("unsafe BLS API response path", result["reason"])
+
     def test_publication_url_rejects_nonstandard_port(self):
         bundle = dict(self.bundle, publication_notice_url="https://www.bls.gov:8443/news.release/archives/cpi_12102026.htm")
         result = self.check(bundle=bundle)
