@@ -176,6 +176,19 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         if published > cutoff:
             raise ValueError("official publication is after cutoff")
 
+        notice_url = urlsplit(str(bundle.get("publication_notice_url") or ""))
+        expected_notice_path = {
+            "bls_cpi": "/news.release/cpi",
+            "bls_employment": "/news.release/empsit",
+        }[source_id]
+        if (
+            notice_url.scheme != "https"
+            or notice_url.hostname not in {"www.bls.gov", "bls.gov"}
+            or not notice_url.path.casefold().startswith(expected_notice_path)
+            or notice_url.username or notice_url.password
+        ):
+            raise ValueError("publication notice URL is not the official BLS release archive")
+
         root = Path(evidence_root).resolve(strict=True)
         notice_body = _verified_file(
             root, bundle.get("publication_notice_body_path"),
@@ -184,9 +197,12 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         release_period_label = datetime.strptime(period, "%Y-%m").strftime("%B %Y")
         if not _expected_release_content_matches(notice_body, source_id, release_period_label):
             raise ValueError("BLS release notice does not match source family and reference period")
+        scheduled = _aware(bundle.get("scheduled_at"), "scheduled_at")
         parsed = _parse_bls_embargo(notice_body, bundle.get("scheduled_at"))
         if parsed["published_at"] != published:
             raise ValueError("BLS notice bytes do not verify published_at")
+        if published != scheduled:
+            raise ValueError("BLS embargo timestamp does not match the official scheduled release time")
 
         if bundle.get("endpoint_source_id") != "bls_public_api_v1":
             raise ValueError("endpoint source is not the official BLS API v1")
