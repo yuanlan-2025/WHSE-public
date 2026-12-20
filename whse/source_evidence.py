@@ -80,7 +80,7 @@ BLS_SERIES = {
     "bls_cpi": {"CPIAUCSL", "CPILFESL"},
     "bls_employment": {"UNRATE", "PAYEMS"},
 }
-BLS_API_V2_ENDPOINT = ("api.bls.gov", "/publicAPI/v2/timeseries/data")
+BLS_API_V1_ENDPOINT = ("api.bls.gov", "/publicAPI/v1/timeseries/data")
 
 
 def _verified_file(root: Path, relative_value: str, digest_value: str, label: str) -> bytes:
@@ -118,7 +118,16 @@ def _extract_bls_value(payload: dict, series_id: str, period: str) -> Decimal:
     if not isinstance(payload, dict) or payload.get("status") != "REQUEST_SUCCEEDED":
         raise ValueError("BLS API response status is not REQUEST_SUCCEEDED")
     results = payload.get("Results")
-    series = results.get("series") if isinstance(results, dict) else None
+    if isinstance(results, dict):
+        series = results.get("series")
+    elif isinstance(results, list):
+        series = [
+            item
+            for group in results if isinstance(group, dict)
+            for item in (group.get("series") or [])
+        ]
+    else:
+        series = None
     if not isinstance(series, list):
         raise ValueError("BLS API response Results.series is invalid")
     matching_series = [item for item in series if isinstance(item, dict) and item.get("seriesID") == series_id]
@@ -179,16 +188,16 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         if parsed["published_at"] != published:
             raise ValueError("BLS notice bytes do not verify published_at")
 
-        if bundle.get("endpoint_source_id") != "bls_public_api_v2":
-            raise ValueError("endpoint source is not the registered BLS API v2")
+        if bundle.get("endpoint_source_id") != "bls_public_api_v1":
+            raise ValueError("endpoint source is not the official BLS API v1")
         endpoint = urlsplit(str(bundle.get("endpoint_url") or ""))
         if (
             endpoint.scheme != "https"
-            or endpoint.hostname != BLS_API_V2_ENDPOINT[0]
-            or not endpoint.path.rstrip("/").endswith(BLS_API_V2_ENDPOINT[1])
+            or endpoint.hostname != BLS_API_V1_ENDPOINT[0]
+            or not endpoint.path.rstrip("/").endswith(BLS_API_V1_ENDPOINT[1])
             or endpoint.username or endpoint.password
         ):
-            raise ValueError("endpoint URL is not the official BLS API v2 endpoint")
+            raise ValueError("endpoint URL is not the official BLS API v1 endpoint")
 
         if bundle.get("endpoint_method") != "POST":
             raise ValueError("BLS API v2 request method must be POST")
