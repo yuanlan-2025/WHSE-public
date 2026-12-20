@@ -23,10 +23,10 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         }).encode()
         self.response = json.dumps({
             "status": "REQUEST_SUCCEEDED",
-            "Results": {"series": [{
+            "Results": [{"series": [{
                 "seriesID": "CPIAUCSL",
                 "data": [{"year": "2026", "period": "M11", "value": "326.100"}],
-            }]},
+            }]}],
         }).encode()
         self.bundle = {
             "source_id": "bls_cpi",
@@ -36,10 +36,10 @@ class DirectBlsSourcePitTests(unittest.TestCase):
             "published_at_source": "official_bls_release_embargo_notice",
             "published_at_validation": "explicit_official_embargo_notice",
             "publication_notice_body_path": "evidence/bls-release.html",
-            "endpoint_source_id": "bls_public_api_v2",
+            "endpoint_source_id": "bls_public_api_v1",
             "endpoint_method": "POST",
             "endpoint_request_body_path": "evidence/bls-request.json",
-            "endpoint_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+            "endpoint_url": "https://api.bls.gov/publicAPI/v1/timeseries/data/",
             "endpoint_request_started_at": "2026-12-10T13:31:00+00:00",
             "endpoint_observed_at": "2026-12-10T13:31:02+00:00",
             "endpoint_response_body_path": "evidence/bls-api.json",
@@ -96,7 +96,7 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         bundle = dict(self.bundle, endpoint_url="https://example.com/publicAPI/v2/timeseries/data/")
         result = self.check(bundle=bundle)
         self.assertFalse(result["eligible"])
-        self.assertIn("not the official BLS API", result["reason"])
+        self.assertIn("not the official BLS API v1", result["reason"])
 
     def test_request_body_must_match_series_and_year(self):
         request = json.dumps({
