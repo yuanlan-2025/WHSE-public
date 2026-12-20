@@ -1,5 +1,6 @@
 import hashlib
 import unittest
+from decimal import Decimal
 from datetime import date
 from pathlib import Path
 
@@ -48,23 +49,23 @@ class RevhSaParserTests(unittest.TestCase):
         self.assertEqual(row.industry, "b50001")
         self.assertEqual(row.suffix, "s")
         self.assertEqual(len(row.values), 12)
-        self.assertEqual(row.value(1), 102.3412)
-        self.assertEqual(row.value(11), 102.2902)
+        self.assertEqual(row.value(1), Decimal("102.3412"))
+        self.assertEqual(row.value(11), Decimal("102.2902"))
         self.assertIsNone(row.value(12))
-        self.assertEqual(revh.row("init.b50001.s", 2025).value(12), 102.3250)
+        self.assertEqual(revh.row("init.b50001.s", 2025).value(12), Decimal("102.3250"))
 
         # Row 2026 of rev5.b50001.s has values only for Jan..Jun, then na.
         rev5 = revh.row("rev5.b50001.s", 2026)
-        self.assertEqual(rev5.value(1), 101.0388)
-        self.assertEqual(rev5.value(6), 101.9524)
+        self.assertEqual(rev5.value(1), Decimal("101.0388"))
+        self.assertEqual(rev5.value(6), Decimal("101.9524"))
         self.assertIsNone(rev5.value(7))
 
         # Quarterly suffix has four values and a quarterly period label.
         qpct = revh.row("init.b50001.qpct", 2026)
         self.assertEqual(qpct.periods_per_year, 4)
-        self.assertEqual(qpct.value(1), 2.4136)
-        self.assertEqual(qpct.value(2), 4.0491)
-        self.assertEqual(qpct.value(3), 2.8277)
+        self.assertEqual(qpct.value(1), Decimal("2.4136"))
+        self.assertEqual(qpct.value(2), Decimal("4.0491"))
+        self.assertEqual(qpct.value(3), Decimal("2.8277"))
         self.assertIsNone(qpct.value(4))
         labels = [obs.period_label for obs in revh.observations() if obs.code == "init.b50001.qpct" and obs.year == 2026]
         self.assertEqual(labels, ["2026-Q1", "2026-Q2", "2026-Q3"])
@@ -120,7 +121,7 @@ class RevhSaParserTests(unittest.TestCase):
         result = parse_revh_sa(first + "\n" + second + "\n")
         self.assertFalse(result.ok)
         self.assertEqual(len(result.rows), 1)
-        self.assertEqual(result.rows[0].value(1), 1.0)
+        self.assertEqual(result.rows[0].value(1), Decimal("1.0000"))
         self.assertEqual([issue.kind for issue in result.issues], ["duplicate_key"])
         self.assertIn("line 1", result.issues[0].detail)
 
@@ -162,17 +163,17 @@ class RevhSaParserTests(unittest.TestCase):
         rev5_1989 = revh.row("rev5.b50001.s", 1989)
         rev6_1989 = revh.row("rev6.b50001.s", 1989)
         self.assertIsNone(rev5_1989.value(10))
-        self.assertEqual(rev5_1989.value(11), 108.1372)
+        self.assertEqual(rev5_1989.value(11), Decimal("108.1372"))
         self.assertIsNone(rev6_1989.value(9))
-        self.assertEqual(rev6_1989.value(10), 107.7001)
+        self.assertEqual(rev6_1989.value(10), Decimal("107.7001"))
 
         discrepancies = documented_rev5_rev6_start_discrepancies(revh)
         self.assertEqual(discrepancies["rev5.b50001.s"], (1989, 11))
         self.assertEqual(discrepancies["rev6.b50001.s"], (1989, 10))
 
         # The fixture shows a rev5/rev6 level break (annual/major revision effect).
-        self.assertEqual(revh.row("rev5.b50001.s", 2025).value(3), 103.5408)
-        self.assertEqual(revh.row("rev6.b50001.s", 2025).value(3), 101.0404)
+        self.assertEqual(revh.row("rev5.b50001.s", 2025).value(3), Decimal("103.5408"))
+        self.assertEqual(revh.row("rev6.b50001.s", 2025).value(3), Decimal("101.0404"))
 
 
 class ReleaseDatesParserTests(unittest.TestCase):
@@ -239,7 +240,7 @@ class ReleaseMappingTests(unittest.TestCase):
         for stage, expected_date in expected.items():
             with self.subTest(stage=stage):
                 mapping = map_stage_to_release(
-                    stage, 2026, 5, table, ANNUAL_REVISIONS
+                    stage, 2026, 5, table, ANNUAL_REVISIONS, suffix="s"
                 )
                 self.assertEqual(mapping.status, "mapped_single_date")
                 self.assertEqual(mapping.release_date, expected_date)
@@ -254,21 +255,21 @@ class ReleaseMappingTests(unittest.TestCase):
     def test_2025_abnormal_release_dates_fail_closed(self):
         table = _release_fixture()
 
-        normal = map_stage_to_release("init", 2025, 8, table)
+        normal = map_stage_to_release("init", 2025, 8, table, suffix="s")
         self.assertEqual(normal.status, "mapped_single_date")
         self.assertEqual(normal.release_date, date(2025, 9, 16))
 
-        october = map_stage_to_release("init", 2025, 9, table)
+        october = map_stage_to_release("init", 2025, 9, table, suffix="s")
         self.assertEqual(october.status, "release_month_missing")
         self.assertIsNone(october.release_date)
         self.assertEqual(october.revision_type, "unknown")
         self.assertEqual(october.candidate_release_dates, ())
 
-        november = map_stage_to_release("init", 2025, 10, table)
+        november = map_stage_to_release("init", 2025, 10, table, suffix="s")
         self.assertEqual(november.status, "release_month_missing")
         self.assertIsNone(november.release_date)
 
-        december = map_stage_to_release("init", 2025, 11, table)
+        december = map_stage_to_release("init", 2025, 11, table, suffix="s")
         self.assertEqual(december.status, "release_month_multiple_dates")
         self.assertIsNone(december.release_date)
         self.assertEqual(december.revision_type, "unknown")
@@ -278,11 +279,11 @@ class ReleaseMappingTests(unittest.TestCase):
         )
 
         # rev6 for April 2025 maps to November 2025, which is NA.
-        rev6_hit = map_stage_to_release("rev6", 2025, 4, table)
+        rev6_hit = map_stage_to_release("rev6", 2025, 4, table, suffix="s")
         self.assertEqual(rev6_hit.status, "release_month_missing")
 
         # A release month outside the table is not guessed.
-        outside = map_stage_to_release("init", 2027, 12, table)
+        outside = map_stage_to_release("init", 2027, 12, table, suffix="s")
         self.assertEqual(outside.status, "release_month_not_in_table")
         self.assertIsNone(outside.release_date)
         self.assertEqual(outside.revision_type, "unknown")
@@ -301,6 +302,7 @@ class ReleaseMappingTests(unittest.TestCase):
         self.assertEqual(len(annual_events), 1)
         self.assertEqual(annual_events[0].release_date, date(2026, 11, 24))
         self.assertEqual(annual_events[0].source, "annual_revision_schedule")
+        self.assertEqual(annual_events[0].sources, ("annual_revision_schedule",))
         self.assertIsNone(annual_events[0].release_month)
 
         regular_november = [
@@ -322,15 +324,46 @@ class ReleaseMappingTests(unittest.TestCase):
         self.assertEqual(len(coincident), 1)
         self.assertEqual(coincident[0].revision_type, "annual")
         self.assertEqual(coincident[0].source, "release_dates_table")
+        self.assertEqual(coincident[0].sources, ("release_dates_table", "annual_revision_schedule"))
 
         # Regular stage mapping for a May 2026 observation never maps to the
         # annual revision date; only its rev6 release sits after that date.
-        rev5 = map_stage_to_release("rev5", 2026, 5, table, ANNUAL_REVISIONS)
-        rev6 = map_stage_to_release("rev6", 2026, 5, table, ANNUAL_REVISIONS)
+        rev5 = map_stage_to_release("rev5", 2026, 5, table, ANNUAL_REVISIONS, suffix="s")
+        rev6 = map_stage_to_release("rev6", 2026, 5, table, ANNUAL_REVISIONS, suffix="s")
         self.assertEqual(rev5.release_date, date(2026, 11, 17))
         self.assertEqual(rev6.release_date, date(2026, 12, 16))
         self.assertTrue(rev6.annual_revision_in_window)
         self.assertFalse(rev5.annual_revision_in_window)
+
+    def test_quarterly_suffix_never_uses_monthly_release_mapping(self):
+        table = _release_fixture()
+        mapping = map_stage_to_release("init", 2026, 3, table, suffix="qpct")
+        self.assertEqual(mapping.status, "quarterly_mapping_unsupported")
+        self.assertEqual(mapping.revision_type, "unknown")
+        self.assertIsNone(mapping.release_date)
+        self.assertIsNone(mapping.release_year)
+        self.assertIsNone(mapping.release_month)
+        with self.assertRaises(ValueError):
+            map_stage_to_release("init", 2026, 3, table, suffix="not-a-suffix")
+
+    def test_release_date_must_match_release_month_single_and_dual(self):
+        single = parse_g17_release_dates("October 2025 15-November-2025\\n")
+        self.assertFalse(single.ok)
+        self.assertEqual(single.entry(2025, 10).status, "invalid")
+        self.assertIn("release_date_month_mismatch", [i.kind for i in single.issues])
+        dual = parse_g17_release_dates("December 2025 03-December-2025 and 23-January-2026\\n")
+        self.assertFalse(dual.ok)
+        self.assertEqual(dual.entry(2025, 12).status, "invalid")
+        self.assertEqual(dual.entry(2025, 12).dates, (date(2025, 12, 3), date(2026, 1, 23)))
+        cross_year = parse_g17_release_dates("December 2025 03-December-2026\\n")
+        self.assertFalse(cross_year.ok)
+        self.assertEqual(cross_year.entry(2025, 12).status, "invalid")
+
+    def test_ambiguous_quoted_non_descriptor_line_is_not_silently_skipped(self):
+        result = parse_revh_sa('"unrecognized quoted text"\\n')
+        self.assertFalse(result.ok)
+        self.assertEqual(result.descriptor_count, 0)
+        self.assertTrue(result.issues)
 
     def test_sha256_bytes_matches_hashlib(self):
         payload = b"whse g17 direct fixture"
