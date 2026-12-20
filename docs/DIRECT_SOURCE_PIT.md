@@ -12,9 +12,9 @@ The first implementation is deliberately narrow:
 - Observation evidence: a raw response from the official BLS Public Data API v1 endpoint (https://api.bls.gov/publicAPI/v1/timeseries/data/). Version 1.0 is the unregistered service tier; BLS documents a 10-year maximum request span and a daily query limit of 25 for unregistered users.
 - Supported series families: CPI (CPIAUCSL, CPILFESL) and Employment Situation (UNRATE, PAYEMS).
 - Supported period: monthly YYYY-MM.
-- The API request must start at or after the official embargo-lift time. The response must be observed by the forecast cutoff.
+- The POST request must start at or after the official embargo-lift time. The request body must identify exactly one expected series and the target year. The response must be observed by the forecast cutoff.
 - The exact series ID, year, monthly period code, and numeric value must match the normalized row.
-- Both raw response bodies must be stored under the evidence root and verified against SHA-256 digests.
+- The BLS notice, exact API request payload, and API response body must be stored under the evidence root and verified against SHA-256 digests.
 
 The validator is implemented in whse/source_evidence.py as assess_bls_direct_source_pit. It is independent of ALFRED vintage dates and does not call FRED. It is a verification function, not a network client; acquisition remains an explicit caller responsibility.
 
