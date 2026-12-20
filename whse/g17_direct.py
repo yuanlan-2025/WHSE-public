@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import html
 import re
+from decimal import Decimal
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Iterable, Iterator
@@ -95,7 +96,7 @@ YEAR_FIELD_END = 29
 VALUE_FIELD_START = 29
 VALUE_FIELD_WIDTH = 10
 
-_QUOTED_CODE = re.compile(r'"[a-z0-9]+\.[a-z0-9]+\.[a-z0-9]+"')
+_DESCRIPTOR_LINE = re.compile(r'"(?:Initial|First|Second|Third|Fourth|Fifth|Sixth|Seventh)\b[^"]*"')
 _YEAR_FIELD = re.compile(r"\d{4}")
 _VALUE_TOKEN = re.compile(r"-?\d+\.\d{4}")
 
@@ -121,7 +122,7 @@ class RevhRow:
     industry: str
     suffix: str
     year: int
-    values: tuple[float | None, ...]
+    values: tuple[Decimal | None, ...]
     line_number: int
 
     @property
@@ -147,7 +148,7 @@ class RevhObservation:
     suffix: str
     year: int
     period: int
-    value: float
+    value: Decimal
     line_number: int
 
     @property
@@ -285,7 +286,7 @@ def _parse_revh_data_line(
         )
         return None
 
-    values: list[float | None] = []
+    values: list[Decimal | None] = []
     for index in range(periods):
         start = VALUE_FIELD_START + index * VALUE_FIELD_WIDTH
         field_text = line[start : start + VALUE_FIELD_WIDTH]
@@ -302,7 +303,7 @@ def _parse_revh_data_line(
                 )
             )
             return None
-        values.append(float(token))
+        values.append(Decimal(token))
 
     numeric_positions = [index for index, value in enumerate(values) if value is not None]
     if numeric_positions:
@@ -355,7 +356,7 @@ def parse_revh_sa(data: bytes | str) -> RevhSaFile:
         if (
             stripped.startswith('"')
             and stripped.endswith('"')
-            and not _QUOTED_CODE.fullmatch(stripped)
+            and _DESCRIPTOR_LINE.fullmatch(stripped)
         ):
             descriptor_count += 1
             continue
@@ -507,7 +508,11 @@ def parse_g17_release_dates(data: bytes | str) -> ReleaseDatesTable:
                 )
                 if len(parsed_dates) == 2 and all(parsed_dates):
                     dated = tuple(d for d in parsed_dates if d is not None)
-                    entry = ReleaseDateEntry(year, month, line, "multiple", dated, line_number)
+                    if any((item.year, item.month) != key for item in dated):
+                        issues.append(G17Issue(line_number, "release_date_month_mismatch", f"candidate date(s) must fall in release month {year:04d}-{month:02d}: {line!r}"))
+                        entry = ReleaseDateEntry(year, month, line, "invalid", dated, line_number)
+                    else:
+                        entry = ReleaseDateEntry(year, month, line, "multiple", dated, line_number)
                 else:
                     issues.append(
                         G17Issue(line_number, "invalid_release_date", f"unparseable dual release date: {line!r}")
@@ -521,7 +526,11 @@ def parse_g17_release_dates(data: bytes | str) -> ReleaseDatesTable:
                     )
                     entry = ReleaseDateEntry(year, month, line, "invalid", (), line_number)
                 else:
-                    entry = ReleaseDateEntry(year, month, line, "single", (parsed,), line_number)
+                    if (parsed.year, parsed.month) != key:
+                        issues.append(G17Issue(line_number, "release_date_month_mismatch", f"candidate date must fall in release month {year:04d}-{month:02d}: {line!r}"))
+                        entry = ReleaseDateEntry(year, month, line, "invalid", (parsed,), line_number)
+                    else:
+                        entry = ReleaseDateEntry(year, month, line, "single", (parsed,), line_number)
         entries[key] = entry
 
     return ReleaseDatesTable(entries=entries, issues=tuple(issues))
@@ -571,8 +580,8 @@ class StageMapping:
     stage: str
     observation_year: int
     observation_month: int
-    release_year: int
-    release_month: int
+    release_year: int | None
+    release_month: int | None
     status: str  # mapped_single_date, release_month_missing, release_month_multiple_dates, release_month_invalid, release_month_not_in_table
     revision_type: str  # regular, annual, unknown
     release_date: date | None
@@ -586,6 +595,8 @@ class StageMapping:
 
     @property
     def release_month_label(self) -> str:
+        if self.release_year is None or self.release_month is None:
+            return ""
         return f"{self.release_year:04d}-{self.release_month:02d}"
 
 
@@ -595,9 +606,13 @@ def map_stage_to_release(
     observation_month: int,
     release_dates: ReleaseDatesTable,
     annual_revision_dates: Iterable[date] = (),
+    *,
+    suffix: str,
 ) -> StageMapping:
-    """Map an observation month and stage to a release month/date (offline).
+    """Map a monthly observation and stage to a release month/date (offline).
 
+    The suffix is mandatory. ``qpct*`` quarterly suffixes are not mapped until
+    an official quarterly release mapping is evidenced. For monthly suffixes,
     ``release_month = observation_month + (stage_index + 1)``. Missing (``NA``),
     dual-date and unlisted release months never produce a release date; they
     are returned with status ``release_month_*`` and ``revision_type``
@@ -608,6 +623,17 @@ def map_stage_to_release(
     release date; the current mutable file may then contain values affected by
     that annual revision and must not be treated as a contemporaneous snapshot.
     """
+    if suffix not in PERIODS_PER_YEAR:
+        raise ValueError(f"unknown G.17 suffix {suffix!r}")
+    if suffix in QUARTERLY_SUFFIXES:
+        return StageMapping(
+            stage=stage, observation_year=observation_year,
+            observation_month=observation_month, release_year=None,
+            release_month=None, status="quarterly_mapping_unsupported",
+            revision_type="unknown", release_date=None,
+            candidate_release_dates=(), annual_revision_in_window=False,
+            mapping_basis=f"quarterly suffix {suffix} has no verified release mapping",
+        )
     release_year, release_month = release_month_for(
         stage, observation_year, observation_month
     )
@@ -678,7 +704,8 @@ class ReleaseEvent:
 
     release_date: date
     revision_type: str  # regular, annual
-    source: str  # release_dates_table, annual_revision_schedule
+    source: str  # primary source for backward-compatible display
+    sources: tuple[str, ...] = ()
     release_month: str | None = None
 
 
@@ -703,6 +730,7 @@ def build_release_events(
             release_date=single,
             revision_type="annual" if single in annual_set else "regular",
             source="release_dates_table",
+            sources=("release_dates_table", "annual_revision_schedule") if single in annual_set else ("release_dates_table",),
             release_month=entry.release_month_label,
         )
     for annual_date in annual_dates:
@@ -711,6 +739,7 @@ def build_release_events(
                 release_date=annual_date,
                 revision_type="annual",
                 source="annual_revision_schedule",
+                sources=("annual_revision_schedule",),
                 release_month=None,
             )
     return tuple(
