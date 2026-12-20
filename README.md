@@ -57,4 +57,4 @@ Never commit API keys, access tokens, credentials, or private raw data.
 
 ## License
 
-The license for this codebase is pending confirmation of the rights holder and contributor rights. No license is granted until a LICENSE file is added. Third-party data licenses are tracked separately in `THIRD_PARTY_DATA.md`.
+Original WHSE source code and project-authored documentation are licensed under the MIT License; see [LICENSE](LICENSE). This license does not grant rights to third-party datasets, data, trademarks, or other materials that are separately licensed or subject to source-specific terms. Those materials remain governed by their applicable terms, as documented in `THIRD_PARTY_DATA.md`, `docs/DATA_POLICY.md`, and the relevant source notes.
