@@ -1,7 +1,7 @@
 """Provider-neutral point-in-time verification for direct BLS source snapshots.
 
 This module is separate from the legacy FRED/ALFRED provenance path. It
-verifies a BLS release notice and a raw BLS API v2 response captured after the
+verifies a BLS release notice and a raw BLS API v1 response captured after the
 official release time. A positive response proves the value was available no
 later than the recorded observation time; it does not claim global first
 availability.
@@ -194,7 +194,7 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         if (
             endpoint.scheme != "https"
             or endpoint.hostname != BLS_API_V1_ENDPOINT[0]
-            or not endpoint.path.rstrip("/").endswith(BLS_API_V1_ENDPOINT[1])
+            or endpoint.path.rstrip("/") != BLS_API_V1_ENDPOINT[1]
             or endpoint.username or endpoint.password
         ):
             raise ValueError("endpoint URL is not the official BLS API v1 endpoint")
