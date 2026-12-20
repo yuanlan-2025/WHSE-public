@@ -10,17 +10,29 @@ from pathlib import Path, PurePosixPath
 
 
 def _reject_symlink_components(root: Path, candidate: Path, label: str) -> None:
-    try:
-        relative = candidate.absolute().relative_to(root)
-    except ValueError as exc:
-        raise ValueError(f"{label} must be inside evidence root") from exc
-    cursor = root
-    for part in relative.parts:
+    """Check containment without confusing Windows 8.3 and long path aliases."""
+    root_real = root.resolve(strict=True)
+    cursor = Path(os.path.abspath(candidate))
+    relative_parts = []
+    while True:
+        if cursor.is_symlink():
+            raise ValueError(f"{label} symlinks are not permitted")
+        try:
+            if cursor.exists() and os.path.samefile(cursor, root_real):
+                break
+        except OSError:
+            pass
+        parent = cursor.parent
+        if parent == cursor:
+            raise ValueError(f"{label} must be inside evidence root")
+        relative_parts.append(cursor.name)
+        cursor = parent
+
+    cursor = root_real
+    for part in reversed(relative_parts):
         cursor = cursor / part
         if cursor.is_symlink():
             raise ValueError(f"{label} symlinks are not permitted")
-
-
 def _read_verified(root: Path, relative_value: str, expected_sha256: str, label: str) -> tuple[Path, bytes]:
     relative = PurePosixPath(str(relative_value or ""))
     if not relative.parts or relative.is_absolute() or ".." in relative.parts:
