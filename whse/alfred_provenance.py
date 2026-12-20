@@ -10,12 +10,30 @@ from pathlib import Path, PurePosixPath
 
 
 def _reject_symlink_components(root: Path, candidate: Path, label: str) -> None:
-    try:
-        relative = candidate.absolute().relative_to(root)
-    except ValueError as exc:
-        raise ValueError(f"{label} must be inside evidence root") from exc
-    cursor = root
-    for part in relative.parts:
+    """Check containment across Windows path aliases without permitting symlinks.
+
+    Filesystem identity locates the evidence-root ancestor; components are then
+    checked from the canonical root so a symlink cannot hide behind an alias.
+    """
+    root_real = root.resolve(strict=True)
+    cursor = Path(os.path.abspath(candidate))
+    relative_parts = []
+    while True:
+        if cursor.is_symlink():
+            raise ValueError(f"{label} symlinks are not permitted")
+        try:
+            if cursor.exists() and os.path.samefile(cursor, root_real):
+                break
+        except OSError:
+            pass
+        parent = cursor.parent
+        if parent == cursor:
+            raise ValueError(f"{label} must be inside evidence root")
+        relative_parts.append(cursor.name)
+        cursor = parent
+
+    cursor = root_real
+    for part in reversed(relative_parts):
         cursor = cursor / part
         if cursor.is_symlink():
             raise ValueError(f"{label} symlinks are not permitted")

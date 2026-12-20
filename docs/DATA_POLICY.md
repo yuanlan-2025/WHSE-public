@@ -12,9 +12,9 @@ WHSE keeps these concepts separate:
 
 RSS publication metadata, scheduled calendar times, HTTP Date, HTTP Last-Modified, and ALFRED vintage dates must never be relabeled as exact endpoint-availability timestamps.
 
-## Strict PIT eligibility
+## Legacy FRED/ALFRED strict PIT eligibility
 
-A row is strict-PIT eligible only when all of the following are true:
+The existing ALFRED-backed path is source-specific and remains unchanged. A row in that legacy path is strict-PIT eligible only when all of the following are true:
 
 1. Its vintage quality is real_time, estimated, or availability_date_only. The last category is accepted only when direct endpoint evidence is attached; an ALFRED date-only vintage alone is never sufficient.
 2. published_at exists, is timezone-aware, and its source is explicitly authoritative (for example, official_bls_release_embargo_notice). RSS timestamps and scheduled calendar times are not accepted.
@@ -25,7 +25,15 @@ A row is strict-PIT eligible only when all of the following are true:
 
 The endpoint interval is conservative. If the cutoff falls before its positive upper bound, the row is excluded; WHSE does not interpolate an availability time inside the interval. actual_available_at remains null unless an exact time is independently established. The interval upper bound means only that WHSE had successfully retrieved the target value by that time; it is not a claim about the global first instant at which every client could access it.
 
-The gate is implemented in whse/pit.py. attach_probe_evidence verifies the archived response body and attaches evidence only when the post-scheduled FRED value matches the row. assess_pit_eligibility is fail-closed and returns an explicit exclusion reason.
+The legacy gate is implemented in whse/pit.py. attach_probe_evidence verifies the archived response body and attaches evidence only when the post-scheduled FRED value matches the row. assess_pit_eligibility is fail-closed and returns an explicit exclusion reason.
+
+## Direct-source BLS PIT path
+
+A separate direct-source verifier is implemented in whse/source_evidence.py. It does not call FRED or depend on ALFRED vintage dates. For the supported BLS CPI and Employment Situation series, it verifies the official date-specific BLS release notice, the official release URL family, the embargo timestamp, the exact BLS API v1 POST request payload, and the exact series/period/value in the returned BLS API response. The request, notice, and response bytes must be archived under the evidence root and SHA-256 verified.
+
+The BLS API request and response timestamps in the current bundle are self-reported claims. The verifier checks their syntax and ordering but cannot authenticate the collector clock or prove contemporaneous capture. SHA-256 verifies byte integrity, not timestamp truth. Consequently, the direct-source verifier currently returns evidence_valid=true but eligible=false for a structurally valid bundle; strict PIT eligibility is blocked pending an independently verifiable trusted timestamp attestation bound to the response digest. This path supports prospective evidence collection and cannot reconstruct unarchived historical API vintages. It is currently a verifier API, not a network client or a replacement for the legacy CLI pipeline. See docs/DIRECT_SOURCE_PIT.md for its exact schema and limits.
+
+The two strict-PIT paths are independent. A legacy ALFRED row is not automatically a direct BLS row, and a direct BLS row must not be forced through the ALFRED provenance chain.
 
 ## Non-strict modes
 
