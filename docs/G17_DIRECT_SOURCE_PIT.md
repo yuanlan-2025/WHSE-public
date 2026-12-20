@@ -223,7 +223,9 @@ for other sources.
   collected fail-closed; malformed rows are not returned.
 - `parse_g17_release_dates(data)` -> `ReleaseDatesTable`: parses the
   release-dates `<pre>` table or a full HTML page containing it, preserving
-  `single`, `missing` (`NA`), `multiple` (dual date), and `invalid` rows. Each\n  parsed date candidate must match the row's release month; cross-month or\n  cross-year candidates are invalid and retained only for audit.
+  `single`, `missing` (`NA`), `multiple` (dual date), and `invalid` rows. Each
+  parsed date candidate must match the row's release month; cross-month or
+  cross-year candidates are invalid and retained only for audit.
 - `map_stage_to_release(stage, observation_year, observation_month,
   release_dates, annual_revision_dates, *, suffix)` -> `StageMapping`: requires
   an explicit suffix; applies `release_month = observation_month + (stage_index + 1)`
@@ -232,7 +234,8 @@ for other sources.
   evidenced. It reports
   `mapped_single_date` or a fail-closed status
   (`release_month_missing`, `release_month_multiple_dates`,
-  `release_month_invalid`, `release_month_not_in_table`,\n  `quarterly_mapping_unsupported`) with
+  `release_month_invalid`, `release_month_not_in_table`,
+  `quarterly_mapping_unsupported`) with
   `revision_type` `regular`/`annual`/`unknown`.
 - `build_release_events(release_dates, annual_revision_dates)` -> dated events
   with `revision_type` and all provenance sources; coincident annual events retain both `release_dates_table` and `annual_revision_schedule` sources.
