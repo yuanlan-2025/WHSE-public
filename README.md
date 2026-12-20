@@ -8,7 +8,7 @@ WHSE is a research-oriented, point-in-time forecasting and evaluation engine. It
 - Evaluation: rolling-origin backtests, paired baseline comparisons, leakage-controlled prediction intervals, and nested rolling model selection
 - Provenance: create-only evidence manifests, SHA-256 verification, path-safety checks, and ledger integrity audit
 - Python: 3.10+
-- Core runtime dependencies: Python standard library only
+- Core runtime dependencies: Python standard library; Windows installs the `tzdata` time-zone database package for `zoneinfo`
 
 ## Design principles
 
