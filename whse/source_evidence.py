@@ -1,0 +1,170 @@
+"""Provider-neutral point-in-time verification for direct BLS source snapshots.
+
+This module is separate from the legacy FRED/ALFRED provenance path. It
+verifies a BLS release notice and a raw BLS API v2 response captured after the
+official release time. A positive response proves the value was available no
+later than the recorded observation time; it does not claim global first
+availability.
+"""
+from __future__ import annotations
+
+from datetime import timezone
+from decimal import Decimal, InvalidOperation
+from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
+import hashlib
+import json
+import re
+
+from .pit import _aware, _decimal, _extract_embargo_metadata, expected_release_content_matches
+
+BLS_SERIES = {
+    "bls_cpi": {"CPIAUCSL", "CPILFESL"},
+    "bls_employment": {"UNRATE", "PAYEMS"},
+}
+BLS_API_V2_ENDPOINT = ("api.bls.gov", "/publicAPI/v2/timeseries/data")
+
+
+def _verified_file(root: Path, relative_value: str, digest_value: str, label: str) -> bytes:
+    relative = PurePosixPath(str(relative_value or ""))
+    if not relative.parts or relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"unsafe {label} path")
+    candidate = root.joinpath(*relative.parts)
+    cursor = root
+    for part in relative.parts:
+        cursor = cursor / part
+        if cursor.is_symlink():
+            raise ValueError(f"{label} symlinks are not permitted")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or not path.is_relative_to(root):
+        raise ValueError(f"{label} must be a file inside evidence root")
+    body = path.read_bytes()
+    digest = str(digest_value or "").lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"{label} SHA-256 is missing or invalid")
+    if hashlib.sha256(body).hexdigest() != digest:
+        raise ValueError(f"{label} SHA-256 mismatch")
+    return body
+
+
+def _period_parts(period: str) -> tuple[str, str]:
+    if not re.fullmatch(r"\d{4}-\d{2}", str(period or "")):
+        raise ValueError("row period must use YYYY-MM")
+    year, month = period.split("-")
+    if not 1 <= int(month) <= 12:
+        raise ValueError("row period month is invalid")
+    return year, f"M{month}"
+
+
+def _extract_bls_value(payload: dict, series_id: str, period: str) -> Decimal:
+    if not isinstance(payload, dict) or payload.get("status") != "REQUEST_SUCCEEDED":
+        raise ValueError("BLS API response status is not REQUEST_SUCCEEDED")
+    results = payload.get("Results")
+    series = results.get("series") if isinstance(results, dict) else None
+    if not isinstance(series, list):
+        raise ValueError("BLS API response Results.series is invalid")
+    matching_series = [item for item in series if isinstance(item, dict) and item.get("seriesID") == series_id]
+    if len(matching_series) != 1:
+        raise ValueError("BLS API response must contain exactly one matching series")
+    year, period_code = _period_parts(period)
+    data = matching_series[0].get("data")
+    if not isinstance(data, list):
+        raise ValueError("BLS API series data is invalid")
+    matching_rows = [
+        item for item in data
+        if isinstance(item, dict) and str(item.get("year")) == year and item.get("period") == period_code
+    ]
+    if len(matching_rows) != 1:
+        raise ValueError("BLS API response must contain exactly one matching observation period")
+    try:
+        value = Decimal(str(matching_rows[0].get("value")))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ValueError("BLS API observation value is not numeric") from exc
+    if not value.is_finite():
+        raise ValueError("BLS API observation value must be finite")
+    return value
+
+
+def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evidence_root: str | Path) -> dict:
+    """Verify one BLS observation against direct, hash-verified source evidence."""
+    try:
+        cutoff = _aware(cutoff_at, "cutoff_at")
+        if not isinstance(row, dict) or not isinstance(bundle, dict):
+            raise ValueError("row and bundle must be objects")
+        series_id = str(row.get("series_id") or "")
+        period = str(row.get("period") or "")
+        source_id = str(bundle.get("source_id") or "")
+        if series_id not in BLS_SERIES.get(source_id, set()):
+            raise ValueError("BLS source family does not authorize this series")
+        if not period or bundle.get("reference_period") != period:
+            raise ValueError("BLS release reference period does not match row period")
+        _period_parts(period)
+
+        published_raw = bundle.get("published_at")
+        if bundle.get("published_at_source") != "official_bls_release_embargo_notice":
+            raise ValueError("publication timestamp is not from an official BLS embargo notice")
+        if bundle.get("published_at_validation") != "explicit_official_embargo_notice":
+            raise ValueError("BLS embargo notice has not passed explicit validation")
+        published = _aware(published_raw, "published_at")
+        if published > cutoff:
+            raise ValueError("official publication is after cutoff")
+
+        root = Path(evidence_root).resolve(strict=True)
+        notice_body = _verified_file(
+            root, bundle.get("publication_notice_body_path"),
+            bundle.get("publication_notice_body_sha256"), "BLS publication notice",
+        )
+        if not expected_release_content_matches(
+            notice_body, {"source_id": source_id, "reference_period": period}
+        ):
+            raise ValueError("BLS release notice does not match source family and reference period")
+        parsed = _extract_embargo_metadata(notice_body, {"scheduled_at": bundle.get("scheduled_at")})
+        parsed_time = _aware(parsed.get("published_at"), "parsed BLS publication time")
+        if parsed_time != published or parsed.get("published_at_validation") != "explicit_official_embargo_notice":
+            raise ValueError("BLS notice bytes do not verify published_at")
+
+        if bundle.get("endpoint_source_id") != "bls_public_api_v2":
+            raise ValueError("endpoint source is not the registered BLS API v2")
+        endpoint = urlsplit(str(bundle.get("endpoint_url") or ""))
+        if (
+            endpoint.scheme != "https"
+            or endpoint.hostname != BLS_API_V2_ENDPOINT[0]
+            or not endpoint.path.rstrip("/").endswith(BLS_API_V2_ENDPOINT[1])
+            or endpoint.username or endpoint.password
+        ):
+            raise ValueError("endpoint URL is not the official BLS API v2 endpoint")
+
+        request_started = _aware(bundle.get("endpoint_request_started_at"), "endpoint request start")
+        observed = _aware(bundle.get("endpoint_observed_at"), "endpoint response observation")
+        if request_started < published:
+            raise ValueError("BLS API request began before official publication")
+        if observed < request_started:
+            raise ValueError("BLS API response observation precedes request start")
+        if observed > cutoff:
+            raise ValueError("BLS API observation was not captured by cutoff")
+
+        response_body = _verified_file(
+            root, bundle.get("endpoint_response_body_path"),
+            bundle.get("endpoint_response_body_sha256"), "BLS API response",
+        )
+        try:
+            payload = json.loads(response_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("BLS API response is not valid UTF-8 JSON") from exc
+        observed_value = _extract_bls_value(payload, series_id, period)
+        row_value = _decimal(row.get("value"), "row value")
+        if observed_value != row_value:
+            raise ValueError("BLS API response value does not match row value")
+
+        return {
+            "eligible": True,
+            "reason": "official_bls_publication_and_direct_api_value_verified_by_cutoff",
+            "series_id": series_id,
+            "period": period,
+            "published_at": published.isoformat(),
+            "endpoint_observed_at": observed.isoformat(),
+            "availability_basis": "direct_bls_api_value_observed_by_timestamp",
+            "endpoint_response_sha256": hashlib.sha256(response_body).hexdigest(),
+        }
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return {"eligible": False, "reason": str(exc)}
