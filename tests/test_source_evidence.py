@@ -1,0 +1,102 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from whse.source_evidence import assess_bls_direct_source_pit
+
+
+class DirectBlsSourcePitTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.row = {"series_id": "CPIAUCSL", "period": "2026-11", "value": 326.1}
+        self.notice = (
+            "<html><body>Consumer Price Index November 2026. "
+            "Transmission of material in this news release is embargoed until "
+            "8:30 a.m. (ET) Thursday, December 10, 2026</body></html>"
+        ).encode()
+        self.response = json.dumps({
+            "status": "REQUEST_SUCCEEDED",
+            "Results": {"series": [{
+                "seriesID": "CPIAUCSL",
+                "data": [{"year": "2026", "period": "M11", "value": "326.100"}],
+            }]},
+        }).encode()
+        self.bundle = {
+            "source_id": "bls_cpi",
+            "reference_period": "2026-11",
+            "scheduled_at": "2026-12-10T08:30:00-05:00",
+            "published_at": "2026-12-10T13:30:00+00:00",
+            "published_at_source": "official_bls_release_embargo_notice",
+            "published_at_validation": "explicit_official_embargo_notice",
+            "publication_notice_body_path": "evidence/bls-release.html",
+            "endpoint_source_id": "bls_public_api_v2",
+            "endpoint_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+            "endpoint_request_started_at": "2026-12-10T13:31:00+00:00",
+            "endpoint_observed_at": "2026-12-10T13:31:02+00:00",
+            "endpoint_response_body_path": "evidence/bls-api.json",
+        }
+        evidence = self.root / "evidence"
+        evidence.mkdir()
+        (evidence / "bls-release.html").write_bytes(self.notice)
+        (evidence / "bls-api.json").write_bytes(self.response)
+        self.bundle["publication_notice_body_sha256"] = hashlib.sha256(self.notice).hexdigest()
+        self.bundle["endpoint_response_body_sha256"] = hashlib.sha256(self.response).hexdigest()
+
+    def check(self, cutoff="2026-12-10T13:32:00+00:00", row=None, bundle=None):
+        return assess_bls_direct_source_pit(
+            row or self.row, bundle or self.bundle, cutoff, evidence_root=self.root
+        )
+
+    def test_direct_bls_source_evidence_passes_without_alfred(self):
+        result = self.check()
+        self.assertTrue(result["eligible"], result)
+        self.assertEqual(result["availability_basis"], "direct_bls_api_value_observed_by_timestamp")
+
+    def test_cutoff_before_positive_observation_is_rejected(self):
+        result = self.check(cutoff="2026-12-10T13:31:01+00:00")
+        self.assertFalse(result["eligible"])
+        self.assertIn("not captured by cutoff", result["reason"])
+
+    def test_request_must_start_after_official_publication(self):
+        bundle = dict(self.bundle, endpoint_request_started_at="2026-12-10T13:29:59+00:00")
+        result = self.check(bundle=bundle)
+        self.assertFalse(result["eligible"])
+        self.assertIn("began before official publication", result["reason"])
+
+    def test_series_family_mismatch_is_rejected(self):
+        row = dict(self.row, series_id="UNRATE")
+        result = self.check(row=row)
+        self.assertFalse(result["eligible"])
+        self.assertIn("does not authorize this series", result["reason"])
+
+    def test_period_mismatch_is_rejected(self):
+        row = dict(self.row, period="2026-10")
+        result = self.check(row=row)
+        self.assertFalse(result["eligible"])
+        self.assertIn("reference period does not match", result["reason"])
+
+    def test_value_mismatch_is_rejected(self):
+        row = dict(self.row, value=326.2)
+        result = self.check(row=row)
+        self.assertFalse(result["eligible"])
+        self.assertIn("does not match row value", result["reason"])
+
+    def test_non_bls_endpoint_is_rejected(self):
+        bundle = dict(self.bundle, endpoint_url="https://example.com/publicAPI/v2/timeseries/data/")
+        result = self.check(bundle=bundle)
+        self.assertFalse(result["eligible"])
+        self.assertIn("not the official BLS API", result["reason"])
+
+    def test_tampered_response_is_rejected(self):
+        (self.root / "evidence/bls-api.json").write_text("{}", encoding="utf-8")
+        result = self.check()
+        self.assertFalse(result["eligible"])
+        self.assertIn("SHA-256 mismatch", result["reason"])
+
+
+if __name__ == "__main__":
+    unittest.main()
