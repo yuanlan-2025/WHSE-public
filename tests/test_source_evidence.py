@@ -35,6 +35,7 @@ class DirectBlsSourcePitTests(unittest.TestCase):
             "published_at": "2026-12-10T13:30:00+00:00",
             "published_at_source": "official_bls_release_embargo_notice",
             "published_at_validation": "explicit_official_embargo_notice",
+            "publication_notice_url": "https://www.bls.gov/news.release/archives/cpi_12102026.htm",
             "publication_notice_body_path": "evidence/bls-release.html",
             "endpoint_source_id": "bls_public_api_v1",
             "endpoint_method": "POST",
@@ -97,6 +98,18 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         result = self.check(bundle=bundle)
         self.assertFalse(result["eligible"])
         self.assertIn("not the official BLS API v1", result["reason"])
+
+    def test_non_bls_publication_url_is_rejected(self):
+        bundle = dict(self.bundle, publication_notice_url="https://example.com/news.release/cpi_12102026.htm")
+        result = self.check(bundle=bundle)
+        self.assertFalse(result["eligible"])
+        self.assertIn("official BLS release archive", result["reason"])
+
+    def test_schedule_time_must_match_explicit_embargo_time(self):
+        bundle = dict(self.bundle, scheduled_at="2026-12-10T08:31:00-05:00")
+        result = self.check(bundle=bundle)
+        self.assertFalse(result["eligible"])
+        self.assertIn("scheduled release time", result["reason"])
 
     def test_request_body_must_match_series_and_year(self):
         request = json.dumps({
