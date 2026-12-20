@@ -594,9 +594,9 @@ class StageMapping:
         return f"{self.observation_year:04d}-{self.observation_month:02d}"
 
     @property
-    def release_month_label(self) -> str:
+    def release_month_label(self) -> str | None:
         if self.release_year is None or self.release_month is None:
-            return ""
+            return None
         return f"{self.release_year:04d}-{self.release_month:02d}"
 
 
@@ -625,6 +625,10 @@ def map_stage_to_release(
     """
     if suffix not in PERIODS_PER_YEAR:
         raise ValueError(f"unknown G.17 suffix {suffix!r}")
+    # Validate stage/year/month even when quarterly mapping is unsupported.
+    release_year, release_month = release_month_for(
+        stage, observation_year, observation_month
+    )
     if suffix in QUARTERLY_SUFFIXES:
         return StageMapping(
             stage=stage, observation_year=observation_year,
@@ -634,9 +638,6 @@ def map_stage_to_release(
             candidate_release_dates=(), annual_revision_in_window=False,
             mapping_basis=f"quarterly suffix {suffix} has no verified release mapping",
         )
-    release_year, release_month = release_month_for(
-        stage, observation_year, observation_month
-    )
     annual_dates = tuple(sorted(set(annual_revision_dates)))
     annual_set = set(annual_dates)
     basis = (
