@@ -40,17 +40,17 @@ def _plain_text(body: bytes) -> str:
     import html
     decoded = body.decode("utf-8", errors="replace")
     plain = html.unescape(re.sub(r"<[^>]*>", " ", decoded))
-    return re.sub(r"\\s+", " ", plain)
+    return re.sub(r"\s+", " ", plain)
 
 
 def _parse_bls_embargo(body: bytes, scheduled_at: str) -> dict:
     plain = _plain_text(body)
     match = re.search(
-        r"transmission of material in this (?:news )?release is embargoed until\\s+"
-        r"(\\d{1,2}):(\\d{2})\\s*([ap])\\.m\\.\\s*\\(ET\\)\\s*"
-        r"(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\s*,?\\s*"
-        r"(January|February|March|April|May|June|July|August|September|October|November|December)\\s+"
-        r"(\\d{1,2}),\\s*(20\\d{2})",
+        r"transmission of material in this (?:news )?release is embargoed until\s+"
+        r"(\d{1,2}):(\d{2})\s*([ap])\.m\.\s*\(ET\)\s*"
+        r"(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*,?\s*"
+        r"(January|February|March|April|May|June|July|August|September|October|November|December)\s+"
+        r"(\d{1,2}),\s*(20\d{2})",
         plain,
         re.I,
     )
