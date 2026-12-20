@@ -181,7 +181,7 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         valid_notice_path = (
             notice_path == f"/news.release/{release_slug}.htm"
             or re.fullmatch(
-                rf"/news\\.release/archives/{release_slug}_\\d{{8}}\\.htm",
+                rf"/news\.release/archives/{release_slug}_\d{{8}}\.htm",
                 notice_path,
             ) is not None
         )
