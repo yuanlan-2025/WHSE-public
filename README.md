@@ -8,7 +8,7 @@ WHSE is a research-oriented, point-in-time forecasting and evaluation engine. It
 - Evaluation: rolling-origin backtests, paired baseline comparisons, leakage-controlled prediction intervals, and nested rolling model selection
 - Provenance: create-only evidence manifests, SHA-256 verification, path-safety checks, and ledger integrity audit
 - Python: 3.10+
-- Core runtime dependencies: Python standard library only
+- Core runtime dependencies: Python standard library; Windows installs the `tzdata` time-zone database package for `zoneinfo`
 
 ## Design principles
 
@@ -18,7 +18,7 @@ A strict point-in-time (PIT) claim requires an authoritative source publication 
 
 ## Data
 
-This repository ships **no raw observational dataset**. Data manifests record provenance metadata only (source, retrieval time, SHA-256, citation). Raw data must be acquired by the user under the applicable source licenses; see `THIRD_PARTY_DATA.md` for the per-source license and redistribution status. For direct BLS evidence capture independent of FRED/ALFRED, see `docs/DIRECT_SOURCE_PIT.md`. Because third-party data licensing is still under review, this build excludes all restricted datasets from the public candidate.
+This repository ships **no raw observational dataset**. Data manifests record provenance metadata only (source, retrieval time, SHA-256, citation). Raw data must be acquired by the user under the applicable source licenses; see `THIRD_PARTY_DATA.md` for the per-source license and redistribution status. Because third-party data licensing is still under review, this build excludes all restricted datasets from the public candidate.
 
 UCDP Candidate Events data is distributed under CC BY 4.0 with citation (see `docs/UCDP_SOURCE_NOTES.md`). Other sources may carry redistribution or usage restrictions and are not bundled.
 

@@ -59,10 +59,15 @@ class DirectBlsSourcePitTests(unittest.TestCase):
             row or self.row, bundle or self.bundle, cutoff, evidence_root=self.root
         )
 
-    def test_direct_bls_source_evidence_passes_without_alfred(self):
+    def test_hash_valid_bundle_does_not_authenticate_self_reported_capture_time(self):
         result = self.check()
-        self.assertTrue(result["eligible"], result)
-        self.assertEqual(result["availability_basis"], "direct_bls_api_value_observed_by_timestamp")
+        self.assertFalse(result["eligible"])
+        self.assertTrue(result["evidence_valid"], result)
+        self.assertIn("self-asserted bundle metadata", result["reason"])
+        self.assertEqual(
+            result["availability_basis"],
+            "untrusted_self_reported_capture_timestamp",
+        )
 
     def test_cutoff_before_positive_observation_is_rejected(self):
         result = self.check(cutoff="2026-12-10T13:31:01+00:00")
@@ -127,6 +132,35 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         self.assertFalse(result["eligible"])
         self.assertIn("SHA-256 mismatch", result["reason"])
 
+
+
+    def test_publication_url_rejects_nonstandard_port(self):
+        bundle = dict(self.bundle, publication_notice_url="https://www.bls.gov:8443/news.release/archives/cpi_12102026.htm")
+        result = self.check(bundle=bundle)
+        self.assertFalse(result["eligible"])
+        self.assertIn("official BLS release archive", result["reason"])
+
+    def test_publication_url_rejects_query_and_fragment(self):
+        for suffix in ("?mirror=1", "#section"):
+            with self.subTest(suffix=suffix):
+                bundle = dict(self.bundle, publication_notice_url=self.bundle["publication_notice_url"] + suffix)
+                result = self.check(bundle=bundle)
+                self.assertFalse(result["eligible"])
+                self.assertIn("official BLS release archive", result["reason"])
+
+    def test_endpoint_url_rejects_nonstandard_port(self):
+        bundle = dict(self.bundle, endpoint_url="https://api.bls.gov:8443/publicAPI/v1/timeseries/data/")
+        result = self.check(bundle=bundle)
+        self.assertFalse(result["eligible"])
+        self.assertIn("official BLS API v1 endpoint", result["reason"])
+
+    def test_endpoint_url_rejects_query_and_fragment(self):
+        for suffix in ("?redirect=1", "#payload"):
+            with self.subTest(suffix=suffix):
+                bundle = dict(self.bundle, endpoint_url=self.bundle["endpoint_url"] + suffix)
+                result = self.check(bundle=bundle)
+                self.assertFalse(result["eligible"])
+                self.assertIn("official BLS API v1 endpoint", result["reason"])
 
 if __name__ == "__main__":
     unittest.main()

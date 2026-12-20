@@ -1,10 +1,9 @@
-"""Provider-neutral point-in-time verification for direct BLS source snapshots.
+"""Verify direct BLS evidence without overstating timestamp trust.
 
-This module is separate from the legacy FRED/ALFRED provenance path. It
-verifies a BLS release notice and a raw BLS API v1 response captured after the
-official release time. A positive response proves the value was available no
-later than the recorded observation time; it does not claim global first
-availability.
+Hash verification establishes byte integrity, not the authenticity of
+self-reported capture timestamps. Until a trusted timestamp attestation is
+verified, this module can validate an evidence bundle but cannot grant strict
+PIT eligibility.
 """
 from __future__ import annotations
 
@@ -181,13 +180,17 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         notice_path = notice_url.path.casefold()
         valid_notice_path = (
             notice_path == f"/news.release/{release_slug}.htm"
-            or notice_path.startswith(f"/news.release/archives/{release_slug}_")
+            or re.fullmatch(
+                rf"/news\.release/archives/{release_slug}_\d{{8}}\.htm",
+                notice_path,
+            ) is not None
         )
         if (
             notice_url.scheme != "https"
-            or notice_url.hostname not in {"www.bls.gov", "bls.gov"}
+            or notice_url.netloc.casefold() not in {"www.bls.gov", "bls.gov"}
             or not valid_notice_path
-            or notice_url.username or notice_url.password
+            or notice_url.query
+            or notice_url.fragment
         ):
             raise ValueError("publication notice URL is not the official BLS release archive")
 
@@ -211,9 +214,13 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
         endpoint = urlsplit(str(bundle.get("endpoint_url") or ""))
         if (
             endpoint.scheme != "https"
-            or endpoint.hostname != BLS_API_V1_ENDPOINT[0]
-            or endpoint.path.rstrip("/") != BLS_API_V1_ENDPOINT[1]
-            or endpoint.username or endpoint.password
+            or endpoint.netloc.casefold() != BLS_API_V1_ENDPOINT[0]
+            or endpoint.path not in {
+                BLS_API_V1_ENDPOINT[1],
+                BLS_API_V1_ENDPOINT[1] + "/",
+            }
+            or endpoint.query
+            or endpoint.fragment
         ):
             raise ValueError("endpoint URL is not the official BLS API v1 endpoint")
 
@@ -259,13 +266,17 @@ def assess_bls_direct_source_pit(row: dict, bundle: dict, cutoff_at: str, *, evi
             raise ValueError("BLS API response value does not match row value")
 
         return {
-            "eligible": True,
-            "reason": "official_bls_publication_and_direct_api_value_verified_by_cutoff",
+            "eligible": False,
+            "evidence_valid": True,
+            "reason": (
+                "capture timestamps are self-asserted bundle metadata; "
+                "an independently verifiable trusted timestamp attestation is required"
+            ),
             "series_id": series_id,
             "period": period,
             "published_at": published.isoformat(),
-            "endpoint_observed_at": observed.isoformat(),
-            "availability_basis": "direct_bls_api_value_observed_by_timestamp",
+            "claimed_endpoint_observed_at": observed.isoformat(),
+            "availability_basis": "untrusted_self_reported_capture_timestamp",
             "endpoint_request_sha256": hashlib.sha256(request_body).hexdigest(),
             "endpoint_response_sha256": hashlib.sha256(response_body).hexdigest(),
         }

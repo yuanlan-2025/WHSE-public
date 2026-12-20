@@ -7,7 +7,9 @@ name = "whse"
 version = "1.3.0"
 description = "Point-in-time world history forecasting research engine with domain modules"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "tzdata>=2025.1; platform_system == 'Windows'",
+]
 
 [project.optional-dependencies]
 statsforecast = ["statsforecast>=2.0", "pandas>=2.0"]
