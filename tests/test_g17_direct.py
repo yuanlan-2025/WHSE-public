@@ -349,22 +349,26 @@ class ReleaseMappingTests(unittest.TestCase):
             map_stage_to_release("bogus", 2026, 3, table, suffix="qpct")
         with self.assertRaises(ValueError):
             map_stage_to_release("init", 2026, 13, table, suffix="qpct")
+        with self.assertRaises(ValueError):
+            map_stage_to_release("bogus", 2026, 3, table, suffix="qpct")
+        with self.assertRaises(ValueError):
+            map_stage_to_release("init", 2026, 13, table, suffix="qpct")
 
     def test_release_date_must_match_release_month_single_and_dual(self):
-        single = parse_g17_release_dates("October 2025 15-November-2025\\n")
+        single = parse_g17_release_dates("October 2025 15-November-2025\n")
         self.assertFalse(single.ok)
         self.assertEqual(single.entry(2025, 10).status, "invalid")
         self.assertIn("release_date_month_mismatch", [i.kind for i in single.issues])
-        dual = parse_g17_release_dates("December 2025 03-December-2025 and 23-January-2026\\n")
+        dual = parse_g17_release_dates("December 2025 03-December-2025 and 23-January-2026\n")
         self.assertFalse(dual.ok)
         self.assertEqual(dual.entry(2025, 12).status, "invalid")
         self.assertEqual(dual.entry(2025, 12).dates, (date(2025, 12, 3), date(2026, 1, 23)))
-        cross_year = parse_g17_release_dates("December 2025 03-December-2026\\n")
+        cross_year = parse_g17_release_dates("December 2025 03-December-2026\n")
         self.assertFalse(cross_year.ok)
         self.assertEqual(cross_year.entry(2025, 12).status, "invalid")
 
     def test_ambiguous_quoted_non_descriptor_line_is_not_silently_skipped(self):
-        result = parse_revh_sa('"unrecognized quoted text"\\n')
+        result = parse_revh_sa('"unrecognized quoted text"\n')
         self.assertFalse(result.ok)
         self.assertEqual(result.descriptor_count, 0)
         self.assertTrue(result.issues)
