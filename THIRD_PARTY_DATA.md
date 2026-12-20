@@ -18,6 +18,8 @@ No written interpretation or permission has been obtained. Accordingly, no FRED/
 
 ## Status
 
-This framework is not a grant of permission. Final public release remains blocked on: written interpretation from St. Louis Fed, per-series permission for third-party-owned data, H.15/G.17 independent licensing, and per-file upstream attribution for derived reports.
+WHSE-public has been published as a public repository. Publication of the repository does not grant permission to use or redistribute third-party data or derived materials. The following data-use cases remain excluded or unresolved pending the relevant rights-holder determinations: written interpretation from St. Louis Fed for the proposed FRED/ALFRED use cases; per-series permission for third-party-owned data; independent licensing for H.15/G.17; and per-file upstream rights and attribution review for derived reports.
 
-In this candidate snapshot, the FRED/H.15/G.17 acquisition and probe modules are not included (no FRED API calls, no FRED_API_KEY references remain). Only local, offline PIT evidence-parsing helpers and non-FRED source annotations are retained.
+This framework is not a grant of permission. No FRED/ALFRED observational data, acquisition/caching workflows, or derived values are authorized by this document.
+
+In this public snapshot, the FRED/H.15/G.17 acquisition and probe modules are not included (no FRED API calls, no FRED_API_KEY references remain). Only local, offline PIT evidence-parsing helpers and non-FRED source annotations are retained.
