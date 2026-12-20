@@ -8,11 +8,11 @@ WHSE must not require FRED/ALFRED as the universal observation transport. The co
 
 The first implementation is deliberately narrow:
 
-- Publication evidence: the date-specific official BLS release page, including its explicit embargo-lift notice.
+- Publication evidence: the date-specific official BLS release page on bls.gov, including its explicit embargo-lift notice; the URL family must match CPI or Employment Situation.
 - Observation evidence: a raw response from the official BLS Public Data API v1 endpoint (https://api.bls.gov/publicAPI/v1/timeseries/data/). Version 1.0 is the unregistered service tier; BLS documents a 10-year maximum request span and a daily query limit of 25 for unregistered users.
 - Supported series families: CPI (CPIAUCSL, CPILFESL) and Employment Situation (UNRATE, PAYEMS).
 - Supported period: monthly YYYY-MM.
-- The POST request must start at or after the official embargo-lift time. The request body must identify exactly one expected series and the target year. The response must be observed by the forecast cutoff.
+- The explicit embargo timestamp must match the official scheduled release time. The POST request must start at or after that time. The request body must identify exactly one expected series and the target year. The response must be observed by the forecast cutoff.
 - The exact series ID, year, monthly period code, and numeric value must match the normalized row.
 - The BLS notice, exact API request payload, and API response body must be stored under the evidence root and verified against SHA-256 digests.
 
