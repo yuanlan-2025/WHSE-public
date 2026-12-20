@@ -133,8 +133,6 @@ class DirectBlsSourcePitTests(unittest.TestCase):
         self.assertIn("SHA-256 mismatch", result["reason"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_publication_url_rejects_nonstandard_port(self):
         bundle = dict(self.bundle, publication_notice_url="https://www.bls.gov:8443/news.release/archives/cpi_12102026.htm")
@@ -163,3 +161,6 @@ if __name__ == "__main__":
                 result = self.check(bundle=bundle)
                 self.assertFalse(result["eligible"])
                 self.assertIn("official BLS API v1 endpoint", result["reason"])
+
+if __name__ == "__main__":
+    unittest.main()
